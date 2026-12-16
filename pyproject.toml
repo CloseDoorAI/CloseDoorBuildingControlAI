@@ -1,0 +1,17 @@
+[project]
+name = "appliance-mapper"
+version = "0.1.0"
+description = "從 arp -a、DHCP 清單與藍牙清單辨識家中智慧家電（只讀，純標準庫）"
+readme = "README.md"
+requires-python = ">=3.8"
+dependencies = []
+
+[project.scripts]
+appliance-mapper = "appliance_mapper.cli:main"
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["appliance_mapper"]

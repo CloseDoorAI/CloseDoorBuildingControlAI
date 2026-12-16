@@ -23,9 +23,18 @@
 
 ### 需求
 
-Python 3.8 以上。
+Python 3.8 以上，建議用 [uv](https://docs.astral.sh/uv/) 執行（不會安裝任何第三方套件）。
 
 ### 使用方式
+
+用 uv 時，在專案資料夾執行 `uv run appliance-mapper` 加上下列參數即可，例如：
+
+```bash
+uv run appliance-mapper --run-arp --bluetooth
+uv run appliance-mapper my_arp.txt --format json
+```
+
+不用 uv 時，把 `uv run appliance-mapper` 換成 `python -m appliance_mapper`：
 
 ```bash
 # 直接讀取本機的 ARP 快取（Windows 可在「命令提示字元」或 PowerShell 執行）
@@ -145,5 +154,7 @@ python tools/build_oui_table.py package/index.json > appliance_mapper/oui_data.p
 ### 執行測試
 
 ```bash
+uv run python -m unittest discover -s tests -t .
+# 或
 python -m unittest discover -s tests -t .
 ```

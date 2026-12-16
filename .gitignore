@@ -4,3 +4,4 @@ __pycache__/
 !tests/**/*.json
 my_*.txt
 labels.csv
+.venv/
