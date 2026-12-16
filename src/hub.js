@@ -51,6 +51,14 @@ class Hub {
     return monitor;
   }
 
+  /** 接上 BluetoothMonitor：藍牙裝置卡片改用實測的連線與電量 */
+  attachBluetooth(monitor) {
+    for (const device of this.devices.values()) {
+      if (typeof device.attachLiveSource === 'function') device.attachLiveSource(monitor);
+    }
+    return monitor;
+  }
+
   /** 目前用到的所有地點，依裝置設定順序 */
   rooms() {
     return [...new Set([...this.devices.values()].map((d) => d.room).filter(Boolean))];

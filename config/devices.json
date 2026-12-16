@@ -136,11 +136,12 @@
       "name": "UE Boom 喇叭",
       "brand": "Ultimate Ears",
       "room": "書房",
-      "driver": "mock:bt-device",
+      "driver": "bluetooth",
       "options": {
         "kind": "speaker",
         "host": "MSI 筆電",
-        "btAddress": "00:0D:44:F4:50:E0"
+        "btAddress": "00:0D:44:F4:50:E0",
+        "match": "UE Boom"
       }
     },
     {
@@ -148,10 +149,11 @@
       "name": "MX Master 3S 滑鼠",
       "brand": "Logitech",
       "room": "書房",
-      "driver": "mock:bt-device",
+      "driver": "bluetooth",
       "options": {
         "kind": "mouse",
-        "host": "MSI 筆電"
+        "host": "MSI 筆電",
+        "match": "MX Master 3S"
       }
     },
     {
@@ -159,10 +161,11 @@
       "name": "G913 鍵盤",
       "brand": "Logitech",
       "room": "書房",
-      "driver": "mock:bt-device",
+      "driver": "bluetooth",
       "options": {
         "kind": "keyboard",
-        "host": "MSI 筆電"
+        "host": "MSI 筆電",
+        "match": "G913"
       }
     }
   ]

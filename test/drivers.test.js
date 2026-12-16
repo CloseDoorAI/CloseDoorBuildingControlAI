@@ -14,7 +14,7 @@ test('每個模擬驅動都有合法的 schema 與初始狀態', async () => {
     const info = d.describe();
     assert.ok(info.type && info.type !== 'generic', `${name} 缺少 type`);
     types.add(info.type);
-    assert.equal(info.simulated, true);
+    if (name.startsWith('mock:')) assert.equal(info.simulated, true);
     const state = await d.getState();
     for (const f of info.status) assert.ok(f.key in state, `${name} 狀態缺少 ${f.key}`);
     for (const c of info.controls) {

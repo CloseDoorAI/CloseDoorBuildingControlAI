@@ -229,7 +229,13 @@ function syncOptions(select, ctrl) {
 /** 網路在線狀態：有實測結果就顯示實測，否則註明未偵測 */
 function renderNet(node, device) {
   if (device.type === 'bluetooth') {
-    node.textContent = '連線方式：藍牙（不經區網）';
+    const st = device.state;
+    if (st.live) {
+      const time = new Date(st.checkedAt).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
+      node.replaceChildren('藍牙：', el('span', { class: st.connected ? 'real' : 'real down' }, st.connected ? '已連線' : '未連線'), `（實測 ${time}）`);
+    } else {
+      node.textContent = '藍牙（模擬資料）';
+    }
     return;
   }
   const p = device.presence;
