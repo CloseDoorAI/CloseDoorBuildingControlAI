@@ -76,6 +76,19 @@ class Hub {
     return monitor;
   }
 
+  /** 接上清淨機區網讀取（CoAP，唯讀）：有 address 的 Philips 清淨機改用實測值 */
+  attachPhilips(monitor) {
+    const devices = [];
+    for (const device of this.devices.values()) {
+      if (typeof device.attachLiveSource === 'function' && device.driverName === 'mock:philips-purifier' && device.address) {
+        device.attachLiveSource(monitor);
+        devices.push({ id: device.id, address: device.address });
+      }
+    }
+    monitor.devices = devices;
+    return monitor;
+  }
+
   /** 接上冷氣區網讀取（TaiSEIA）：有 address 的冷氣改用實測值 */
   attachPanasonicLan(monitor) {
     const devices = [];

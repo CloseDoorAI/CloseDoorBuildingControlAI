@@ -32,13 +32,18 @@ const FIELDS = {
   preFilterMax: 'D05207',
 };
 
-/** 組出一個 CON GET 或 POST 的 CoAP 封包（無 token，單一 URI 路徑，可選 Observe 與 payload） */
-function buildRequest({ code, path, observe = false, payload = null, messageId = 1 }) {
+/**
+ * 組出一個 CON GET 或 POST 的 CoAP 封包（帶 token，單一 URI 路徑，可選 Observe 與 payload）。
+ * CoAP 選項一定要依編號由小到大排列，所以 Observe（6）要放在 Uri-Path（11）前面。
+ */
+function buildRequest({ code, path, observe = false, payload = null, messageId = 1, token = null }) {
+  const tok = token ? Buffer.from(token) : Buffer.alloc(0);
+  if (tok.length > 8) throw new Error('token 最多 8 bytes');
   const header = Buffer.alloc(4);
-  header[0] = 0x40; // ver=1, type=CON, tkl=0
+  header[0] = 0x40 | tok.length; // ver=1, type=CON, tkl
   header[1] = code; // 0x01 GET, 0x02 POST
   header.writeUInt16BE(messageId & 0xffff, 2);
-  const parts = [header];
+  const parts = [header, tok];
   let lastOption = 0;
   const addOption = (num, value) => {
     const delta = num - lastOption;
@@ -50,8 +55,8 @@ function buildRequest({ code, path, observe = false, payload = null, messageId =
     if (len >= 13) parts.push(Buffer.from([len - 13]));
     parts.push(value);
   };
-  for (const seg of path.split('/').filter(Boolean)) addOption(OPT_URI_PATH, Buffer.from(seg, 'ascii'));
   if (observe) addOption(OPT_OBSERVE, Buffer.alloc(0));
+  for (const seg of path.split('/').filter(Boolean)) addOption(OPT_URI_PATH, Buffer.from(seg, 'ascii'));
   if (payload !== null) {
     parts.push(Buffer.from([0xff]));
     parts.push(Buffer.from(payload, 'ascii'));
@@ -59,7 +64,7 @@ function buildRequest({ code, path, observe = false, payload = null, messageId =
   return Buffer.concat(parts);
 }
 
-/** 解析 CoAP 回應，回傳 { code, type, messageId, payload }；type 為 CON 時呼叫端需回 ACK */
+/** 解析 CoAP 回應，回傳 { code, type, messageId, token, payload }；type 為 CON 時呼叫端需回 ACK */
 function parseResponse(buf) {
   if (!Buffer.isBuffer(buf) || buf.length < 4) throw new Error('CoAP 回應太短');
   const version = buf[0] >> 6;
@@ -68,6 +73,7 @@ function parseResponse(buf) {
   const tkl = buf[0] & 0x0f;
   const code = buf[1];
   const messageId = buf.readUInt16BE(2);
+  const token = buf.subarray(4, 4 + tkl);
   let i = 4 + tkl;
   let optionNum = 0;
   while (i < buf.length && buf[i] !== 0xff) {
@@ -83,7 +89,7 @@ function parseResponse(buf) {
     if (i > buf.length) throw new Error('CoAP 選項長度錯誤');
   }
   const payload = i < buf.length && buf[i] === 0xff ? buf.subarray(i + 1).toString('ascii') : '';
-  return { type, code, messageId, payload };
+  return { type, code, messageId, token, payload };
 }
 
 /** 依 Philips 的方式解開 payload；驗證 SHA256 後才解密，不一致就丟錯誤 */
@@ -130,7 +136,11 @@ function exchange(ip, request, timeoutMs) {
       if (rinfo.address !== ip) return;
       let res;
       try { res = parseResponse(msg); } catch (err) { clearTimeout(timer); sock.close(); return reject(err); }
-      if (res.messageId !== request.readUInt16BE(2)) return;
+      // 比對 token（separate 回應與 Observe 通知的 messageId 會不同）；沒帶 token 時才用 messageId 比對 ACK
+      const reqTok = request.subarray(4, 4 + (request[0] & 0x0f));
+      const sameToken = reqTok.length > 0 && res.token.equals(reqTok);
+      const sameAck = res.type === 2 && res.messageId === request.readUInt16BE(2);
+      if (!sameToken && !sameAck) return;
       if (res.type === 0) { // CON：回 ACK
         const ack = Buffer.alloc(4);
         ack[0] = 0x60; ack[1] = 0; ack.writeUInt16BE(res.messageId, 2);
@@ -149,14 +159,64 @@ async function readStatus(ip, { timeoutMs = 4000, clientKey = null } = {}) {
   // 同步：送出我方金鑰，取得伺服器計數（只用來確認連線，不保存）
   const key = clientKey || crypto.randomBytes(4).toString('hex').toUpperCase();
   try {
-    await exchange(ip, buildRequest({ code: 0x02, path: '/sys/dev/sync', payload: key, messageId: 1 }), timeoutMs);
+    await exchange(ip, buildRequest({ code: 0x02, path: '/sys/dev/sync', payload: key, messageId: 1, token: crypto.randomBytes(2) }), timeoutMs);
   } catch {
     // 同步失敗不擋讀取，交給 GET 判斷
   }
-  const res = await exchange(ip, buildRequest({ code: 0x01, path: '/sys/dev/status', observe: true, messageId: 2 }), timeoutMs);
+  const res = await exchange(ip, buildRequest({ code: 0x01, path: '/sys/dev/status', observe: true, messageId: 2, token: crypto.randomBytes(2) }), timeoutMs);
   if (res.code !== 0x45) throw new Error(`裝置回應代碼 ${res.code}`); // 2.05 Content
   const raw = decryptPayload(res.payload);
   return { raw, status: toStatus(raw) };
 }
 
-module.exports = { buildRequest, parseResponse, decryptPayload, toStatus, readStatus, FIELDS };
+/**
+ * 定時讀取清淨機（唯讀，一次一台、不重疊）。讀失敗時保留上一次結果。
+ * devices：[{ id, address }]
+ */
+class PhilipsMonitor {
+  constructor({ devices = [], readFn = readStatus, now = () => new Date(), log = console } = {}) {
+    this.devices = devices.filter((d) => d.address);
+    this.readFn = readFn;
+    this.now = now;
+    this.log = log;
+    this.values = new Map();
+    this.running = false;
+    this.timer = null;
+  }
+
+  async checkOnce() {
+    if (this.running) return;
+    this.running = true;
+    try {
+      for (const d of this.devices) {
+        try {
+          const { status } = await this.readFn(d.address);
+          this.values.set(d.id, { ...status, checkedAt: this.now().toISOString() });
+        } catch (err) {
+          this.log.error(`清淨機 ${d.id}（${d.address}）區網讀取失敗：${err.message}，保留上一次結果`);
+        }
+      }
+    } finally {
+      this.running = false;
+    }
+  }
+
+  lookup(id) {
+    return this.values.get(id) || null;
+  }
+
+  start(intervalMs = 60000) {
+    this.stop();
+    const run = () => this.checkOnce().catch((err) => this.log.error(`清淨機讀取錯誤：${err.message}`));
+    run();
+    this.timer = setInterval(run, intervalMs);
+    this.timer.unref();
+  }
+
+  stop() {
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null;
+  }
+}
+
+module.exports = { buildRequest, parseResponse, decryptPayload, toStatus, readStatus, PhilipsMonitor, FIELDS };

@@ -1,6 +1,7 @@
 'use strict';
 
 const { MockDriver, approach, round } = require('./mock-driver');
+const { CommandError } = require('../base');
 
 const FAN_CLEAN_RATE = { 1: 0.05, 2: 0.1, 3: 0.2, turbo: 0.4 };
 
@@ -13,6 +14,7 @@ class MockPhilipsPurifier extends MockDriver {
   static get schema() {
     return {
       status: [
+        { key: 'power', label: '電源', format: 'bool', true: '運轉中', false: '關機' },
         { key: 'pm25', label: 'PM2.5', unit: 'μg/m³' },
         { key: 'airQuality', label: '空氣品質', format: 'map', map: { good: '良好', fair: '普通', poor: '不佳' } },
         { key: 'filterLife', label: '濾網壽命', unit: '%' },
@@ -50,7 +52,39 @@ class MockPhilipsPurifier extends MockDriver {
     return { power: true, mode: 'auto', fanSpeed: '2', childLock: false, pm25: 18, airQuality: 'fair', filterLife: 76 };
   }
 
+  /** 由 Hub 接上區網實測（CoAP 5683，唯讀）；有資料時卡片改為實測，控制項保留但停用 */
+  attachLiveSource(monitor) {
+    this.liveSource = monitor;
+  }
+
+  live() {
+    return this.liveSource ? this.liveSource.lookup(this.id) : null;
+  }
+
+  describe() {
+    const base = super.describe();
+    return this.live() ? { ...base, simulated: false, readOnly: true } : base;
+  }
+
+  async getState() {
+    const v = this.live();
+    if (!v) return { ...this.state };
+    return {
+      online: true,
+      live: true,
+      checkedAt: v.checkedAt,
+      power: v.power === true,
+      pm25: v.pm25,
+      airQuality: v.airQuality,
+      filterLife: v.filterLife,
+      childLock: v.childLock,
+      mode: null, // 模式代碼對照尚未確認，不猜
+      fanSpeed: null,
+    };
+  }
+
   async applyCommand(key, value) {
+    if (this.live()) throw new CommandError('這台清淨機目前只能讀取，尚未開放遠端控制', 409);
     if (key !== 'power') this.requirePower();
     this.state[key] = value;
     if (key === 'fanSpeed') this.state.mode = 'manual';

@@ -63,3 +63,45 @@ test('欄位換算：支援裝置實際回傳的 state.reported 包裝', () => {
   assert.equal(s.connected, true);
   assert.equal(s.filterLife, 52);
 });
+
+test('buildRequest：Observe 要排在 Uri-Path 前面（選項依編號遞增），並帶 token', () => {
+  const pkt = buildRequest({ code: 0x01, path: '/sys/dev/status', observe: true, messageId: 2, token: Buffer.from([0xc3, 0xd4]) });
+  assert.equal(pkt.toString('hex'), [
+    '42', '01', '0002', 'c3d4', // 標頭：CON、tkl=2、GET、messageId=2、token
+    '60', // Observe（編號 6、長度 0）
+    '53', Buffer.from('sys').toString('hex'), // Uri-Path：與前一個選項差 5
+    '03', Buffer.from('dev').toString('hex'),
+    '06', Buffer.from('status').toString('hex'),
+  ].join(''));
+  // 解析時能取回 token
+  const res = parseResponse(Buffer.from('6245000bc3d4', 'hex'));
+  assert.equal(res.token.toString('hex'), 'c3d4');
+});
+
+test('PhilipsMonitor：有實測時清淨機卡片為實測、保留控制項但只讀；失敗時保留上一次結果', async () => {
+  const { PhilipsMonitor } = require('../src/philips-coap');
+  const { Hub } = require('../src/hub');
+  let fail = false;
+  const monitor = new PhilipsMonitor({
+    readFn: async () => {
+      if (fail) throw new Error('逾時');
+      return { status: { power: true, pm25: 7, airQuality: 'good', filterLife: 52, childLock: false } };
+    },
+    log: { error() {} },
+  });
+  const hub = new Hub([{ id: 'p1', name: '清淨機', driver: 'mock:philips-purifier', address: '10.0.0.9' }]);
+  hub.attachPhilips(monitor);
+  const before = await hub.getDeviceSnapshot('p1');
+  assert.equal(before.simulated, true);
+  const nControls = before.controls.length;
+  await monitor.checkOnce();
+  const live = await hub.getDeviceSnapshot('p1');
+  assert.equal(live.simulated, false);
+  assert.equal(live.readOnly, true);
+  assert.equal(live.controls.length, nControls, '控制項不可減少');
+  assert.equal(live.state.pm25, 7);
+  await assert.rejects(() => hub.command('p1', 'power', false), /只能讀取/);
+  fail = true;
+  await monitor.checkOnce();
+  assert.equal((await hub.getDeviceSnapshot('p1')).state.pm25, 7);
+});

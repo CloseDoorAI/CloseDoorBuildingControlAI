@@ -9,6 +9,7 @@ const { PresenceMonitor } = require('./presence');
 const { BluetoothMonitor } = require('./bluetooth');
 const { LocalSystemMonitor } = require('./local-system');
 const { LanAcMonitor } = require('./panasonic-lan');
+const { PhilipsMonitor } = require('./philips-coap');
 
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 const MIME = {
@@ -137,6 +138,10 @@ if (require.main === module) {
   // Panasonic 冷氣：區網唯讀（TaiSEIA 57223，不需帳號）；一次只讀一台，間隔至少 60 秒（5 台 × 9 項一輪約 25 到 30 秒）
   if (process.env.PANASONIC_LAN !== '0') {
     hub.attachPanasonicLan(new LanAcMonitor()).start(Math.max(60000, Number(process.env.PANASONIC_LAN_INTERVAL_MS) || 60000));
+  }
+  // Philips 清淨機：區網唯讀（CoAP 5683）
+  if (process.env.PHILIPS_LAN !== '0') {
+    hub.attachPhilips(new PhilipsMonitor()).start(Math.max(60000, Number(process.env.PHILIPS_INTERVAL_MS) || 60000));
   }
   const port = Number(process.env.PORT) || 3000;
   const host = process.env.HOST || '127.0.0.1';
