@@ -13,6 +13,7 @@ WIFI_ROUTER = "WiFi 機（無線分享器／中繼器）"
 PHILIPS_PURIFIER = "Philips 空氣清淨機"
 PANASONIC_AC = "Panasonic 冷氣"
 CHT_MODEM = "中華電信數據機（小烏龜）"
+CHT_MOD = "中華電信 MOD 機上盒（接 BenQ 電視）"
 
 # 廠商代號 -> (顯示用製造商名稱, 可能家電, 可信度, 備註)
 VENDORS = {
@@ -41,6 +42,7 @@ HOSTNAME_HINTS = [
     (re.compile(r"benq|android.?tv|bravia|\btv\b|電視", re.I), BENQ_TV),
     (re.compile(r"philips|purifier|airpurifier|\bac\d{4}|清淨", re.I), PHILIPS_PURIFIER),
     (re.compile(r"panasonic|aircon|\baircond|冷氣|cz-?t", re.I), PANASONIC_AC),
+    (re.compile(r"\bmod\b|mod-|\bstb\b|iptv|set.?top|機上盒", re.I), CHT_MOD),
     (re.compile(r"hinet|\bcht|chunghwa|中華電信|小烏龜|modem|數據機", re.I), CHT_MODEM),
     (re.compile(r"repeater|extender|\brp-|mesh|中繼|router|gateway|archer|deco|rt-|zyxel|tplink|tp-link|分享器|路由", re.I), WIFI_ROUTER),
 ]

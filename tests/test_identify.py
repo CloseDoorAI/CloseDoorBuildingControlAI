@@ -1,7 +1,7 @@
 import unittest
 
 from appliance_mapper.identify import (
-    BENQ_TV, CHT_MODEM, LG_STYLER, LG_VACUUM, PANASONIC_AC, PHILIPS_PURIFIER, WIFI_ROUTER,
+    BENQ_TV, CHT_MOD, CHT_MODEM, LG_STYLER, LG_VACUUM, PANASONIC_AC, PHILIPS_PURIFIER, WIFI_ROUTER,
     identify, identify_all, is_random_mac,
 )
 from appliance_mapper.oui_data import OUI_TABLE
@@ -76,6 +76,12 @@ class IdentifyTest(unittest.TestCase):
         results = identify_all([entry("04:D9:F5:00:00:01", ip="10.0.0.20"),
                                 entry("04:D9:F5:00:00:01", ip="10.0.0.21")])
         self.assertTrue(all("共用此 MAC" in r.note for r in results))
+
+    def test_mod_hostname_hint(self):
+        r = identify(entry("00:AA:BB:00:00:01", hostname="CHT-MOD-STB"))
+        self.assertEqual(r.candidates[0], CHT_MOD)
+        r = identify(entry("00:AA:BB:00:00:01", hostname="Modem-Room"))
+        self.assertNotIn(CHT_MOD, r.candidates)
 
     def test_unknown_gateway_gets_router(self):
         r = identify(entry("00:AA:BB:00:00:01", ip="192.168.1.1"), gateway_ips={"192.168.1.1"})

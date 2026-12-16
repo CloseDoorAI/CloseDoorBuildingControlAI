@@ -12,7 +12,8 @@
 | --- | --- |
 | LG 吸塵器 | LG Electronics／LG Innotek 的 OUI，主機名稱含 `vacuum`、`CordZero` 等 |
 | LG 電子衣櫥 | 同上，主機名稱含 `styler` |
-| BenQ 電視 | BenQ／佳世達（Qisda）的 OUI |
+| 中華電信 MOD 機上盒（BenQ 電視透過 HDMI 接在 MOD 上） | 主機名稱含 MOD、STB、IPTV、機上盒；見下方「判斷的限制」 |
+| BenQ 電視（有連網的機型才會出現） | BenQ／佳世達（Qisda）的 OUI |
 | 中華電信數據機（小烏龜） | Askey、Arcadyan、Sercomm 等電信設備代工廠 OUI；是預設閘道時可信度最高 |
 | WiFi 機（無線分享器／中繼器） | ASUS（家中的中繼器）、TP-Link、D-Link、NETGEAR、Zyxel 等網通廠 OUI，或位址是預設閘道 |
 | Philips 空氣清淨機 | Philips／Versuni 的 OUI，或 MXCHIP、Espressif 等 Wi-Fi 模組加上主機名稱 |
@@ -133,6 +134,9 @@ python -m appliance_mapper --run-arp --labels labels.csv
 - 手機、平板、電腦常使用「隨機 MAC」（私人 Wi-Fi 位址），工具會標示出來，家電通常不會使用。
 - 有些中繼器會替後方裝置代轉 MAC，讓好幾個 IP 共用中繼器的 MAC。工具會保留每一筆並在備註標出，
   這時要靠路由器或中繼器後台的用戶端清單才分得出是哪台家電。
+- 中華電信 MOD 通常接在小烏龜的 IPTV 專用埠，由中華電信直接配發位址，不在家裡的區網上，
+  所以 `arp -a` 和分享器的 DHCP 清單多半看不到它。只有透過 ASUS 等分享器的 IPTV／AiMesh 功能
+  把 MOD 接進區網時才可能出現。MOD 的網卡廠商因機型而異，目前沒有放進 OUI 表，只靠主機名稱辨識。
 - 預設閘道若未用 `--gateway` 指定，會把結尾為 `.1` 或 `.254` 的位址當作可能的閘道。
 
 ### 更新 OUI 對照表
