@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>家電控制中樞</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1>家電控制中樞</h1>
+      <p class="sub" id="summary">載入中…</p>
+    </div>
+    <span class="badge" id="sim-badge" hidden>模擬模式</span>
+  </header>
+
+  <main>
+    <div class="filters" id="filters" role="tablist" aria-label="依房間篩選"></div>
+    <section class="grid" id="grid" aria-live="polite"></section>
+  </main>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
