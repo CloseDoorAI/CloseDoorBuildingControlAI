@@ -1,0 +1,6 @@
+router.asus.com (192.168.50.1) at 4:d9:f5:a:b:c on en0 ifscope [ethernet]
+? (192.168.50.23) at 0:1e:b2:aa:bb:1 on en0 ifscope [ethernet]
+lg-styler.local (192.168.50.24) at 0:51:ed:aa:bb:2 on en0 ifscope [ethernet]
+? (192.168.50.30) at 1c:e1:92:11:22:33 on en0 ifscope [ethernet]
+? (192.168.50.99) at (incomplete) on en0 ifscope [ethernet]
+? (192.168.50.255) at ff:ff:ff:ff:ff:ff on en0 ifscope [ethernet]

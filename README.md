@@ -1,0 +1,109 @@
+# CloseDoorBuildingControlAI
+
+家庭智慧電器控制中樞面板的專案。第一個工具是 **家電對照工具（appliance_mapper）**：
+找出家中網路裡哪個 IP / MAC 是哪一台家電，作為之後控制面板的裝置清單基礎。
+
+## 家電對照工具
+
+讀入 `arp -a` 的輸出（Windows、macOS、Linux 皆可）或路由器後台的 DHCP 用戶端清單文字，
+解析出 IP 與 MAC，依內建的 OUI（MAC 前 6 碼）對照表辨識製造商，並推測可能是哪一台家電：
+
+| 目標家電 | 辨識依據 |
+| --- | --- |
+| LG 吸塵器 | LG Electronics／LG Innotek 的 OUI，主機名稱含 `vacuum`、`CordZero` 等 |
+| LG 電子衣櫥 | 同上，主機名稱含 `styler` |
+| BenQ 電視 | BenQ／佳世達（Qisda）的 OUI |
+| WiFi 機（無線路由器／分享器） | Askey、TP-Link、ASUS、D-Link、NETGEAR、Zyxel、Arcadyan、Sercomm 等網通廠 OUI，或位址是預設閘道 |
+| Philips 空氣清淨機 | Philips／Versuni 的 OUI，或 MXCHIP、Espressif 等 Wi-Fi 模組加上主機名稱 |
+| Panasonic 冷氣 | Panasonic 的 OUI、WNC 啟碁的 Wi-Fi 模組，或其他模組加上主機名稱 |
+
+**安全性**：只讀取文字，不修改任何網路或路由器設定；只用 Python 標準庫，不需要安裝任何套件。
+`--run-arp` 只是執行一次 `arp -a` 讀取電腦的 ARP 快取。
+
+### 需求
+
+Python 3.8 以上。
+
+### 使用方式
+
+```bash
+# 直接讀取本機的 ARP 快取（Windows 可在「命令提示字元」或 PowerShell 執行）
+python -m appliance_mapper --run-arp
+
+# 先把 arp -a 存成檔案再解析
+arp -a > my_arp.txt
+python -m appliance_mapper my_arp.txt
+
+# 從路由器後台複製 DHCP 用戶端清單，貼到文字檔後解析
+python -m appliance_mapper my_dhcp.txt
+
+# 輸出 JSON，或表格與 JSON 都要，或另存 JSON 檔
+python -m appliance_mapper my_arp.txt --format json
+python -m appliance_mapper my_arp.txt --format both --json-out devices.json
+
+# 只列出可能是目標家電的裝置
+python -m appliance_mapper my_arp.txt --only-matches
+```
+
+小提醒：ARP 快取只會列出電腦最近有通訊過的裝置。若少了某台家電，可先用手機 App 操作它一下，
+或對整個網段 ping 一輪後再執行 `arp -a`。路由器的 DHCP 清單通常比較完整，也會附主機名稱。
+
+### 輸出範例
+
+```
+IP            MAC                主機名稱  製造商                     可能家電                            可信度
+------------  -----------------  --------  -------------------------  ----------------------------------  ------
+192.168.1.1   00:0A:EB:12:34:56  -         網通設備廠                 WiFi 機（無線路由器／分享器）       高
+192.168.1.20  00:1E:B2:AA:BB:01  -         LG                         LG 吸塵器、LG 電子衣櫥              中
+192.168.1.30  1C:E1:92:11:22:33  -         BenQ／佳世達               BenQ 電視                           高
+192.168.1.40  04:78:63:44:55:66  -         MXCHIP 慶科（Wi-Fi 模組）  Philips 空氣清淨機、Panasonic 冷氣  低
+192.168.1.50  00:12:67:77:88:99  -         Panasonic                  Panasonic 冷氣                      中
+192.168.1.60  DA:A1:19:01:02:03  -         （隨機 MAC）               -                                   -
+```
+
+JSON 每筆的欄位為 `IP`、`MAC`、`主機名稱`、`製造商`、`可能家電`（清單，依可能性排序）、`可信度`、`備註`。
+
+### 自訂標籤
+
+確認某台家電後，可寫一個標籤檔，之後就會直接顯示你取的名字：
+
+```
+# labels.csv：每行「MAC,名稱」
+00-1E-B2-AA-BB-01,客廳 LG 吸塵器
+00:12:67:77:88:99,主臥 Panasonic 冷氣
+```
+
+```bash
+python -m appliance_mapper --run-arp --labels labels.csv
+```
+
+### 判斷的限制
+
+- LG 吸塵器與電子衣櫥用同一類 Wi-Fi 模組，光看 MAC 分不出來。沒有主機名稱時兩者都會列出，
+  可以把其中一台關機後再跑一次，看哪一筆消失。
+- 許多家電（包含部分 Philips 空氣清淨機、Panasonic 冷氣的 Wi-Fi 轉接器）用 Espressif、MXCHIP、
+  WNC 等模組廠的晶片，MAC 只會顯示模組廠，可信度標為「低」，同樣建議用開關機比對確認。
+- 手機、平板、電腦常使用「隨機 MAC」（私人 Wi-Fi 位址），工具會標示出來，家電通常不會使用。
+- 預設閘道若未用 `--gateway` 指定，會把結尾為 `.1` 或 `.254` 的位址當作可能的閘道。
+
+### 更新 OUI 對照表
+
+內建表 `appliance_mapper/oui_data.py` 由 IEEE 官方清單產生，只保留與本專案相關的廠商。要更新時：
+
+```bash
+# 下載 https://standards-oui.ieee.org/oui/oui.txt 後
+python tools/build_oui_table.py oui.txt > appliance_mapper/oui_data.py
+
+# 或使用 npm 套件 oui-data 的 index.json（同樣整理自 IEEE；目前內建表由 2.1.79 版產生）
+npm pack oui-data && tar xzf oui-data-*.tgz
+python tools/build_oui_table.py package/index.json > appliance_mapper/oui_data.py
+```
+
+要加入其他廠商，修改 `tools/build_oui_table.py` 的 `RULES`，並在 `appliance_mapper/identify.py`
+的 `VENDORS` 加上對應的顯示名稱與可能家電。
+
+### 執行測試
+
+```bash
+python -m unittest discover -s tests -t .
+```

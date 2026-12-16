@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+*.json
+!tests/**/*.json
+my_*.txt
+labels.csv
