@@ -1,0 +1,4 @@
+_gateway (10.0.0.1) at 00:0a:eb:12:34:56 [ether] on wlp2s0
+? (10.0.0.42) at 04:78:63:44:55:66 [ether] on wlp2s0
+? (10.0.0.43) at <incomplete> on wlp2s0
+10.0.0.50 dev wlp2s0 lladdr 00:12:67:77:88:99 REACHABLE

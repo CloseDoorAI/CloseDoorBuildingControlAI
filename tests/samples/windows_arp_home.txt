@@ -1,0 +1,15 @@
+
+Interface: 192.168.1.107 --- 0x12
+  Internet Address      Physical Address      Type
+  192.168.1.1           a4-97-33-00-00-01     dynamic
+  192.168.1.101         4c-bc-e9-00-00-02     dynamic
+  192.168.1.105         e8-c7-cf-00-00-03     dynamic
+  192.168.1.106         e8-c7-cf-00-00-04     dynamic
+  192.168.1.109         d8-e3-5e-00-00-05     dynamic
+  192.168.1.110         64-dd-68-00-00-06     dynamic
+  192.168.1.111         28-6c-07-00-00-07     dynamic
+  192.168.1.112         e8-c7-cf-00-00-08     dynamic
+  192.168.1.113         68-79-c4-00-00-09     dynamic
+  192.168.1.114         22-ef-c5-00-00-0a     dynamic
+  192.168.1.117         b0-c5-54-00-00-0b     dynamic
+  192.168.1.255         ff-ff-ff-ff-ff-ff     static

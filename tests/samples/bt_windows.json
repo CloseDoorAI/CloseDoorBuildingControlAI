@@ -1,0 +1,6 @@
+[{"FriendlyName":"Intel(R) Wireless Bluetooth(R)","InstanceId":"USB\\VID_8087&PID_0026\\5&1A2B3C&0&10","Status":"OK","Connected":null},
+ {"FriendlyName":"Microsoft 藍牙列舉程式","InstanceId":"BTH\\MS_BTHBRB\\7&2F3E&0&1","Status":"OK","Connected":null},
+ {"FriendlyName":"WH-1000XM4","InstanceId":"BTHENUM\\DEV_38184C000001\\7&ABC&0&BLUETOOTHDEVICE_38184C000001","Status":"OK","Connected":true},
+ {"FriendlyName":"WH-1000XM4 Hands-Free AG","InstanceId":"BTHENUM\\{0000111e-0000-1000-8000-00805f9b34fb}_LOCALMFG&000a\\7&DEF&0&38184C000001_C00000000","Status":"OK","Connected":true},
+ {"FriendlyName":"Philips Air Purifier","InstanceId":"BTHLE\\DEV_047863000002\\7&123&0&047863000002","Status":"OK","Connected":false},
+ {"FriendlyName":"MX Master 3","InstanceId":"BTHLE\\DEV_D20A11000003\\8&456&0&D20A11000003","Status":"Unknown","Connected":null}]
