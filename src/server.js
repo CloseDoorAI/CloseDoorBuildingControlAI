@@ -12,6 +12,7 @@ const { LocalSystemMonitor } = require('./local-system');
 const { LanAcMonitor } = require('./panasonic-lan');
 const { PhilipsMonitor } = require('./philips-coap');
 const { UpnpInfoMonitor } = require('./upnp-info');
+const { ModemInfoMonitor } = require('./modem-info');
 const { ThinqMonitor } = require('./lg-thinq');
 
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
@@ -125,6 +126,16 @@ function createServer(hub) {
 }
 
 if (require.main === module) {
+  // 面板若意外停止，把原因附加寫入 .data\\panel-error.log，方便事後查
+  const errLog = path.join(__dirname, '..', '.data', 'panel-error.log');
+  const logCrash = (kind, err) => {
+    try {
+      require('node:fs').mkdirSync(path.dirname(errLog), { recursive: true });
+      require('node:fs').appendFileSync(errLog, `${new Date().toISOString()} ${kind}: ${err && err.stack ? err.stack : err}\n`);
+    } catch { /* 記錄失敗也不能讓面板更糟 */ }
+  };
+  process.on('uncaughtException', (err) => { logCrash('uncaughtException', err); console.error(err); process.exit(1); });
+  process.on('unhandledRejection', (err) => { logCrash('unhandledRejection', err); console.error(err); });
   const configFile = process.env.DEVICES_CONFIG || path.join(__dirname, '..', 'config', 'devices.json');
   const settingsFile = process.env.SETTINGS_FILE || path.join(__dirname, '..', '.data', 'device-settings.json');
   const hub = Hub.fromFile(configFile, { settings: new SettingsStore(settingsFile) });
@@ -154,6 +165,10 @@ if (require.main === module) {
     hub.attachThinq(new ThinqMonitor()).start(Math.max(60000, Number(process.env.LG_THINQ_INTERVAL_MS) || 120000));
   }
   // 無線分享器等：UPnP 描述檔（不需登入的公開資訊，只讀型號與序號）
+  // 數據機：登入頁公開的型號（只 GET /js/define.js，不登入）
+  if (process.env.MODEM_INFO !== '0') {
+    hub.attachModemInfo(new ModemInfoMonitor()).start(Math.max(60000, Number(process.env.MODEM_INFO_INTERVAL_MS) || 600000));
+  }
   if (process.env.UPNP_INFO !== '0') {
     hub.attachUpnpInfo(new UpnpInfoMonitor()).start(Math.max(60000, Number(process.env.UPNP_INFO_INTERVAL_MS) || 600000));
   }

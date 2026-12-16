@@ -97,6 +97,19 @@ class Hub {
     return monitor;
   }
 
+  /** 接上數據機登入頁型號讀取：options.infoHost 有設定的裝置改成純資訊卡 */
+  attachModemInfo(monitor) {
+    const devices = [];
+    for (const device of this.devices.values()) {
+      if (typeof device.attachLiveSource === 'function' && device.options.infoHost && device.constructor.type === 'modem') {
+        device.attachLiveSource(monitor);
+        devices.push({ id: device.id, host: device.options.infoHost });
+      }
+    }
+    monitor.devices = devices;
+    return monitor;
+  }
+
   /** 接上清淨機區網讀取（CoAP，唯讀）：有 address 的 Philips 清淨機改用實測值 */
   attachPhilips(monitor) {
     const devices = [];
