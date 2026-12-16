@@ -63,3 +63,18 @@ test('標示 local 的電腦改用實測值；其餘仍是模擬', async () => {
   const other = await hub.getDeviceSnapshot('other');
   assert.equal(other.simulated, true, '沒有 local 標示的電腦維持模擬');
 });
+
+test('CPU 使用率改由兩次 CPU 時間快照計算（Windows 效能計數器在這台電腦回 0）', async () => {
+  const { cpuPercentBetween, LocalSystemMonitor } = require('../src/local-system');
+  assert.equal(cpuPercentBetween({ idle: 100, total: 200 }, { idle: 160, total: 300 }), 40);
+  assert.equal(cpuPercentBetween(null, { idle: 1, total: 2 }), null);
+  assert.equal(cpuPercentBetween({ idle: 5, total: 5 }, { idle: 5, total: 5 }), null);
+  const snaps = [{ idle: 0, total: 0 }, { idle: 75, total: 100 }];
+  const mon = new LocalSystemMonitor({
+    platform: 'win32',
+    cpuSnapshot: () => snaps.shift(),
+    exec: async () => ({ ok: true, stdout: JSON.stringify({ battery: 90, batteryStatus: 2, os: 'Windows', cpuPercent: 0, uptimeHours: 1 }) }),
+  });
+  await mon.checkOnce();
+  assert.equal(mon.data.cpuPercent, 25); // 用量測值取代 LoadPercentage 的 0
+});

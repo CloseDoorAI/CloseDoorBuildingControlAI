@@ -1,6 +1,25 @@
 'use strict';
 
 const { execFile } = require('node:child_process');
+const os = require('node:os');
+
+/** 所有核心的累計 CPU 時間（idle 與總和），用兩次快照相減算出這段期間的平均使用率 */
+function cpuSnapshot() {
+  return os.cpus().reduce((a, c) => {
+    const t = c.times;
+    a.idle += t.idle;
+    a.total += t.user + t.nice + t.sys + t.idle + t.irq;
+    return a;
+  }, { idle: 0, total: 0 });
+}
+
+/** 兩次快照之間的 CPU 使用率（%），資料不足時回 null */
+function cpuPercentBetween(a, b) {
+  if (!a || !b) return null;
+  const total = b.total - a.total;
+  if (total <= 0) return null;
+  return Math.round(Math.max(0, Math.min(100, 100 * (1 - (b.idle - a.idle) / total))));
+}
 
 /**
  * 這台電腦的真實狀態（唯讀）：電量、充電狀態、系統版本、CPU 負載、開機時間。
@@ -64,6 +83,9 @@ class LocalSystemMonitor {
     this.platform = opts.platform || process.platform;
     this.now = opts.now || (() => new Date());
     this.timeoutMs = opts.timeoutMs || 30000;
+    // CPU 負載改由 Node 直接量測：這台電腦的 Windows 效能計數器損壞，Win32_Processor.LoadPercentage 永遠回 0
+    this.cpuSnapshot = opts.cpuSnapshot || cpuSnapshot;
+    this.lastCpu = this.cpuSnapshot();
     this.data = null;
     this.checkedAt = null;
     this.running = false;
@@ -84,6 +106,11 @@ class LocalSystemMonitor {
         console.error('本機系統資訊讀取失敗或逾時，本次維持上一次結果');
         return;
       }
+      // CPU：取上次讀取到這次之間的平均使用率（不是瞬間值）
+      const cpuNow = this.cpuSnapshot();
+      const measured = cpuPercentBetween(this.lastCpu, cpuNow);
+      this.lastCpu = cpuNow;
+      if (measured !== null) parsed.cpuPercent = measured;
       this.data = parsed;
       this.checkedAt = this.now().toISOString();
     } finally {
@@ -109,4 +136,4 @@ class LocalSystemMonitor {
   }
 }
 
-module.exports = { LocalSystemMonitor, parseLocalSystem, SCRIPT };
+module.exports = { LocalSystemMonitor, parseLocalSystem, SCRIPT, cpuPercentBetween };
