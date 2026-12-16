@@ -7,6 +7,7 @@ const { Hub } = require('./hub');
 const { SettingsStore } = require('./settings-store');
 const { PresenceMonitor } = require('./presence');
 const { BluetoothMonitor } = require('./bluetooth');
+const { AudioMonitor } = require('./audio-windows');
 const { LocalSystemMonitor } = require('./local-system');
 const { LanAcMonitor } = require('./panasonic-lan');
 const { PhilipsMonitor } = require('./philips-coap');
@@ -133,6 +134,9 @@ if (require.main === module) {
   }
   if (process.env.LOCAL_SYSTEM !== '0' && process.platform === 'win32') {
     hub.attachLocalSystem(new LocalSystemMonitor()).start(Number(process.env.LOCAL_SYSTEM_INTERVAL_MS) || 60000);
+  }
+  if (process.env.AUDIO_OUTPUT !== '0' && process.platform === 'win32') {
+    hub.attachAudio(new AudioMonitor()).start(Number(process.env.AUDIO_INTERVAL_MS) || 30000);
   }
   if (process.env.BLUETOOTH !== '0' && process.platform === 'win32') {
     hub.attachBluetooth(new BluetoothMonitor()).start(Number(process.env.BLUETOOTH_INTERVAL_MS) || 60000);

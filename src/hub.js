@@ -63,6 +63,14 @@ class Hub {
   }
 
   /** 接上 BluetoothMonitor：藍牙裝置卡片改用實測的連線與電量 */
+  /** 接上 AudioMonitor：「電腦音樂輸出」改用這台電腦的真實輸出裝置與音量 */
+  attachAudio(monitor) {
+    for (const device of this.devices.values()) {
+      if (typeof device.attachAudioSource === 'function') device.attachAudioSource(monitor);
+    }
+    return monitor;
+  }
+
   attachBluetooth(monitor) {
     const matches = [];
     for (const device of this.devices.values()) {
