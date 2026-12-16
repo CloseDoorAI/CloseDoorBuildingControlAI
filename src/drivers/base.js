@@ -35,6 +35,8 @@ class DeviceDriver {
     this.brand = config.brand || '';
     this.model = config.model || '';
     this.room = config.room || '';
+    this.address = config.address || '';
+    this.mac = config.mac || '';
     this.options = config.options || {};
     this.driverName = config.driver;
   }
@@ -61,6 +63,8 @@ class DeviceDriver {
       brand: this.brand,
       model: this.model,
       room: this.room,
+      address: this.address,
+      mac: this.mac,
       type: this.constructor.type,
       driver: this.driverName,
       simulated: Boolean(this.constructor.simulated),

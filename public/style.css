@@ -45,7 +45,11 @@ h1 { margin: 0; font-size: 1.6rem; }
 
 main { padding: 8px clamp(16px, 4vw, 40px) 40px; }
 
-.filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 20px; }
+.filter-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 8px 0 10px; }
+.filter-bar:last-of-type { margin-bottom: 20px; }
+.filter-label { color: var(--muted); font-size: 0.9rem; width: 2.5em; flex: none; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; }
+button.link { background: none; border: none; color: var(--accent); font: inherit; cursor: pointer; padding: 4px 6px; text-decoration: underline; }
 .filters button {
   border: 1px solid var(--line);
   background: var(--card);
@@ -162,3 +166,28 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
   max-width: calc(100% - 32px);
 }
 .toast.error { background: var(--danger); }
+
+.title .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.room-btn {
+  border: 1px dashed #c7cdd6; background: #fff; border-radius: 999px;
+  padding: 0 8px; font: inherit; font-size: 0.82rem; color: var(--text); cursor: pointer;
+}
+.room-btn:hover { border-color: var(--accent); color: var(--accent); }
+.cat-tag { font-size: 0.75rem; background: #eef0f3; border-radius: 6px; padding: 0 6px; color: var(--muted); }
+.net { font-size: 0.82rem; color: var(--muted); margin: 0; }
+.net .real { color: var(--ok); font-weight: 600; }
+.net .real.down { color: var(--danger); }
+
+dialog { border: none; border-radius: var(--radius); padding: 20px; width: min(420px, calc(100% - 32px)); box-shadow: 0 10px 40px rgba(0,0,0,0.25); }
+dialog::backdrop { background: rgba(15, 23, 42, 0.35); }
+dialog h3 { margin: 0 0 12px; }
+dialog label { display: block; font-size: 0.9rem; color: var(--muted); margin-bottom: 6px; }
+dialog input { width: 100%; font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.dialog-actions button, .rooms-list button { font: inherit; padding: 6px 14px; border-radius: 8px; cursor: pointer; }
+.primary { background: var(--accent); color: #fff; border: 1px solid var(--accent); }
+.secondary { background: #fff; color: var(--text); border: 1px solid var(--line); }
+.hint { color: var(--muted); font-size: 0.85rem; margin: 0 0 12px; }
+.rooms-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; max-height: 50vh; overflow: auto; }
+.rooms-list li { display: flex; gap: 8px; align-items: center; }
+.rooms-list .count { color: var(--muted); font-size: 0.8rem; white-space: nowrap; }

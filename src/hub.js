@@ -4,24 +4,77 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { getDriverClass } = require('./drivers');
 const { CommandError } = require('./drivers/base');
+const { categoryOf } = require('./categories');
+const { SettingsStore } = require('./settings-store');
+
+const MAX_ROOM_LENGTH = 20;
+
+function normalizeRoom(value) {
+  if (typeof value !== 'string') throw new CommandError('地點必須是文字');
+  const room = value.trim().replace(/\s+/g, ' ');
+  if (!room) throw new CommandError('地點不能空白');
+  if (room.length > MAX_ROOM_LENGTH) throw new CommandError(`地點最多 ${MAX_ROOM_LENGTH} 個字`);
+  return room;
+}
 
 /**
  * Hub：依設定檔建立所有裝置驅動，提供查詢與控制，並推進模擬時間。
  */
 class Hub {
-  constructor(deviceConfigs) {
+  /**
+   * @param {object[]} deviceConfigs config/devices.json 的 devices
+   * @param {{ settings?: SettingsStore }} [opts] 使用者調整（地點）的存放處
+   */
+  constructor(deviceConfigs, opts = {}) {
+    this.settings = opts.settings || new SettingsStore(null);
+    this.presence = null; // 由 attachPresence() 接上真實的在線偵測
     this.devices = new Map();
     for (const config of deviceConfigs) {
       if (this.devices.has(config.id)) throw new Error(`裝置 id 重複：${config.id}`);
       const DriverClass = getDriverClass(config.driver);
-      this.devices.set(config.id, new DriverClass(config));
+      const device = new DriverClass(config);
+      const saved = this.settings.getDevice(config.id);
+      if (saved.room) device.room = saved.room;
+      this.devices.set(config.id, device);
     }
     this.timer = null;
   }
 
-  static fromFile(file) {
+  static fromFile(file, opts) {
     const raw = JSON.parse(fs.readFileSync(path.resolve(file), 'utf8'));
-    return new Hub(raw.devices || []);
+    return new Hub(raw.devices || [], opts);
+  }
+
+  /** 接上 PresenceMonitor（真實的區網在線偵測） */
+  attachPresence(monitor) {
+    this.presence = monitor;
+    return monitor;
+  }
+
+  /** 目前用到的所有地點，依裝置設定順序 */
+  rooms() {
+    return [...new Set([...this.devices.values()].map((d) => d.room).filter(Boolean))];
+  }
+
+  /** 修改單一裝置的地點（可填新地點） */
+  async setRoom(id, value) {
+    const device = this.getDevice(id);
+    device.room = normalizeRoom(value);
+    this.settings.setDevice(id, { room: device.room });
+    return this.snapshot(device);
+  }
+
+  /** 把某個地點改名，所有在該地點的裝置一起改；改成既有地點等於合併 */
+  renameRoom(from, to) {
+    const target = normalizeRoom(to);
+    const affected = [...this.devices.values()].filter((d) => d.room === from);
+    if (affected.length === 0) throw new CommandError(`找不到地點：${from}`, 404);
+    for (const device of affected) {
+      device.room = target;
+      this.settings.data.devices[device.id] = { ...this.settings.getDevice(device.id), room: target };
+    }
+    this.settings.save();
+    return { rooms: this.rooms(), changed: affected.length };
   }
 
   getDevice(id) {
@@ -39,7 +92,9 @@ class Hub {
       state = { online: false };
       error = err.message;
     }
-    return { ...device.describe(), state, error };
+    const category = categoryOf(device.constructor.type);
+    const presence = this.presence ? this.presence.get(device.id) : null;
+    return { ...device.describe(), category: category.id, categoryLabel: category.label, presence, state, error };
   }
 
   async listDevices() {

@@ -19,10 +19,9 @@ class MockPcAudio extends MockDriver {
     return {
       power: true,
       bluetooth: [
-        { id: 'bt-headphones', name: '藍牙耳機', kind: 'audio', connected: true },
-        { id: 'bt-speaker', name: '客廳藍牙喇叭', kind: 'audio', connected: true },
-        { id: 'bt-mouse', name: '藍牙滑鼠', kind: 'input', connected: true },
-        { id: 'bt-phone', name: '手機', kind: 'phone', connected: false },
+        { id: 'bt-ue-boom', name: 'UE Boom 喇叭', kind: 'audio', connected: true },
+        { id: 'bt-mx-master', name: 'MX Master 3S 滑鼠', kind: 'input', connected: true },
+        { id: 'bt-g913', name: 'G913 鍵盤', kind: 'input', connected: true },
       ],
       output: 'builtin',
       volume: 40,

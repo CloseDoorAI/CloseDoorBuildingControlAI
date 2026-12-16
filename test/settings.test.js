@@ -1,0 +1,39 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { Hub } = require('../src/hub');
+const { SettingsStore } = require('../src/settings-store');
+
+const configs = [
+  { id: 'tv', name: '電視', room: '客廳', driver: 'mock:benq-tv' },
+  { id: 'ac', name: '冷氣', room: '客廳', driver: 'mock:panasonic-ac' },
+];
+
+test('地點修改會存檔，重新啟動後仍保留', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hub-settings-'));
+  const file = path.join(dir, 'sub', 'device-settings.json');
+  try {
+    const hub = new Hub(configs, { settings: new SettingsStore(file) });
+    await hub.setRoom('tv', '主臥');
+    hub.renameRoom('客廳', '起居室');
+    const saved = JSON.parse(fs.readFileSync(file, 'utf8'));
+    assert.deepEqual(saved.devices, { tv: { room: '主臥' }, ac: { room: '起居室' } });
+
+    const again = new Hub(configs, { settings: new SettingsStore(file) });
+    assert.deepEqual(again.rooms(), ['主臥', '起居室']);
+    assert.equal((await again.getDeviceSnapshot('ac')).room, '起居室');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('改名為既有地點等於合併；找不到地點回 404', () => {
+  const hub = new Hub([...configs, { id: 'p', room: '書房', driver: 'mock:philips-purifier' }]);
+  hub.renameRoom('書房', '客廳');
+  assert.deepEqual(hub.rooms(), ['客廳']);
+  assert.throws(() => hub.renameRoom('不存在', '客廳'), (err) => err.status === 404);
+});
