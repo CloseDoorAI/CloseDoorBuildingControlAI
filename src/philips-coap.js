@@ -55,7 +55,8 @@ function buildRequest({ code, path, observe = false, payload = null, messageId =
     if (len >= 13) parts.push(Buffer.from([len - 13]));
     parts.push(value);
   };
-  if (observe) addOption(OPT_OBSERVE, Buffer.alloc(0));
+  // observe：true = 註冊訂閱（值 0）；'cancel' = 取消訂閱（值 1）
+  if (observe) addOption(OPT_OBSERVE, observe === 'cancel' ? Buffer.from([1]) : Buffer.alloc(0));
   for (const seg of path.split('/').filter(Boolean)) addOption(OPT_URI_PATH, Buffer.from(seg, 'ascii'));
   if (payload !== null) {
     parts.push(Buffer.from([0xff]));
@@ -154,6 +155,13 @@ function exchange(ip, request, timeoutMs) {
   });
 }
 
+/** 送出一個不等回應的封包（用來取消 Observe 訂閱） */
+function sendOnce(ip, packet) {
+  const sock = dgram.createSocket('udp4');
+  sock.on('error', () => sock.close());
+  sock.send(packet, COAP_PORT, ip, () => sock.close());
+}
+
 /** 讀取一次狀態（唯讀）。成功回傳 { raw, status }。 */
 async function readStatus(ip, { timeoutMs = 4000, clientKey = null } = {}) {
   // 同步：送出我方金鑰，取得伺服器計數（只用來確認連線，不保存）
@@ -163,7 +171,16 @@ async function readStatus(ip, { timeoutMs = 4000, clientKey = null } = {}) {
   } catch {
     // 同步失敗不擋讀取，交給 GET 判斷
   }
-  const res = await exchange(ip, buildRequest({ code: 0x01, path: '/sys/dev/status', observe: true, messageId: 2, token: crypto.randomBytes(2) }), timeoutMs);
+  // 先用一般 GET（不訂閱）。若這台機型沒回應，才改用 Observe，並在讀到後立刻取消訂閱，
+  // 否則每次輪詢都留一個訂閱，會把機器有限的訂閱名額占滿，之後就讀不到了。
+  let res;
+  try {
+    res = await exchange(ip, buildRequest({ code: 0x01, path: '/sys/dev/status', messageId: 2, token: crypto.randomBytes(2) }), timeoutMs);
+  } catch {
+    const token = crypto.randomBytes(2);
+    res = await exchange(ip, buildRequest({ code: 0x01, path: '/sys/dev/status', observe: true, messageId: 3, token }), timeoutMs);
+    sendOnce(ip, buildRequest({ code: 0x01, path: '/sys/dev/status', observe: 'cancel', messageId: 4, token }));
+  }
   if (res.code !== 0x45) throw new Error(`裝置回應代碼 ${res.code}`); // 2.05 Content
   const raw = decryptPayload(res.payload);
   return { raw, status: toStatus(raw) };

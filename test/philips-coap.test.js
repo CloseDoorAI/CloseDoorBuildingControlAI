@@ -105,3 +105,11 @@ test('PhilipsMonitor：有實測時清淨機卡片為實測、保留控制項但
   await monitor.checkOnce();
   assert.equal((await hub.getDeviceSnapshot('p1')).state.pm25, 7);
 });
+
+test('buildRequest：observe 可註冊（值 0）或取消（值 1）；一般 GET 完全沒有 Observe 選項', () => {
+  const tok = Buffer.from([0x01, 0x02]);
+  const plain = buildRequest({ code: 0x01, path: '/sys/dev/status', messageId: 2, token: tok }).toString('hex');
+  assert.ok(!plain.includes('6001') && plain.includes('b3'), '一般 GET：Uri-Path 直接從 delta 11 開始（0xB3）');
+  const cancel = buildRequest({ code: 0x01, path: '/sys/dev/status', observe: 'cancel', messageId: 4, token: tok }).toString('hex');
+  assert.match(cancel, /^42010004010261/, 'Observe 選項值 = 1（0x61 0x01）');
+});
