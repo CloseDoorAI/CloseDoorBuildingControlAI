@@ -2,7 +2,26 @@
 
 const { MockDriver, approach, round } = require('./mock-driver');
 
-/** Panasonic 冷氣（模擬） */
+/** 區網讀到的代碼 → 卡片欄位（代碼對照見 src/panasonic-lan.js） */
+const LIVE_MODE = { 0: 'cool', 1: 'dry', 2: 'fan', 3: 'auto', 4: 'heat', 5: 'cool' };
+const LIVE_FAN = { 0: 'auto', 1: 'low', 2: 'low', 3: 'mid', 4: 'high', 5: 'high' };
+
+function liveToState(v) {
+  return {
+    online: true,
+    live: true,
+    checkedAt: v.checkedAt,
+    power: v.power === 1,
+    mode: LIVE_MODE[v.mode] ?? null,
+    fanSpeed: LIVE_FAN[v.fan] ?? null,
+    targetTemp: v.targetTemp,
+    roomTemp: v.roomTemp,
+    roomHumidity: null, // 此機型區網不提供濕度
+    outdoorTemp: v.outdoorTemp,
+  };
+}
+
+/** Panasonic 冷氣（區網實測；無實測時為模擬） */
 class MockPanasonicAc extends MockDriver {
   static get type() {
     return 'aircon';
@@ -59,6 +78,22 @@ class MockPanasonicAc extends MockDriver {
     };
   }
 
+  /** 由 Hub 接上區網實測（TaiSEIA 57223）；有資料時卡片改為實測、不可操作 */
+  attachLiveSource(monitor) {
+    this.liveSource = monitor;
+  }
+
+  live() {
+    return this.liveSource ? this.liveSource.lookup(this.id) : null;
+  }
+
+  describe() {
+    const live = this.live();
+    const base = super.describe();
+    if (!live) return base;
+    return { ...base, simulated: false, controls: [] };
+  }
+
   tick(seconds) {
     const s = this.state;
     const rate = 0.02; // 每秒 0.02°C
@@ -76,6 +111,8 @@ class MockPanasonicAc extends MockDriver {
   }
 
   async getState() {
+    const live = this.live();
+    if (live) return liveToState(live);
     return { ...this.state, roomTemp: round(this.state.roomTemp, 1) };
   }
 }

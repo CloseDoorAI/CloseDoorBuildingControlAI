@@ -8,6 +8,7 @@ const { SettingsStore } = require('./settings-store');
 const { PresenceMonitor } = require('./presence');
 const { BluetoothMonitor } = require('./bluetooth');
 const { LocalSystemMonitor } = require('./local-system');
+const { LanAcMonitor } = require('./panasonic-lan');
 
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 const MIME = {
@@ -127,6 +128,10 @@ if (require.main === module) {
   }
   if (process.env.BLUETOOTH !== '0' && process.platform === 'win32') {
     hub.attachBluetooth(new BluetoothMonitor()).start(Number(process.env.BLUETOOTH_INTERVAL_MS) || 60000);
+  }
+  // Panasonic 冷氣：區網唯讀（TaiSEIA 57223，不需帳號）；一次只讀一台，間隔至少 30 秒
+  if (process.env.PANASONIC_LAN !== '0') {
+    hub.attachPanasonicLan(new LanAcMonitor()).start(Math.max(30000, Number(process.env.PANASONIC_LAN_INTERVAL_MS) || 30000));
   }
   const port = Number(process.env.PORT) || 3000;
   const host = process.env.HOST || '127.0.0.1';
