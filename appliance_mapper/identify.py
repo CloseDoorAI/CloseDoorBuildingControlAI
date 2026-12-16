@@ -9,7 +9,7 @@ from .oui_data import OUI_TABLE
 LG_VACUUM = "LG 吸塵器"
 LG_STYLER = "LG 電子衣櫥"
 BENQ_TV = "BenQ 電視"
-WIFI_ROUTER = "WiFi 機（無線路由器／分享器）"
+WIFI_ROUTER = "WiFi 機（無線分享器／中繼器）"
 PHILIPS_PURIFIER = "Philips 空氣清淨機"
 PANASONIC_AC = "Panasonic 冷氣"
 CHT_MODEM = "中華電信數據機（小烏龜）"
@@ -31,7 +31,7 @@ VENDORS = {
     "isp_modem": ("電信設備代工廠", [CHT_MODEM, WIFI_ROUTER], "中",
                   "中華電信數據機（小烏龜）多由 Askey、Arcadyan、Sercomm 代工"),
     "router": ("網通設備廠", [WIFI_ROUTER], "中", ""),
-    "asus": ("ASUS 華碩", [WIFI_ROUTER], "低", "華碩也生產電腦與手機，未必是路由器"),
+    "asus": ("ASUS 華碩", [WIFI_ROUTER], "中", "可能是 ASUS WiFi 中繼器；華碩也生產電腦與手機，若是筆電請忽略"),
 }
 
 # 主機名稱關鍵字 -> 家電（比對時不分大小寫）
@@ -42,7 +42,7 @@ HOSTNAME_HINTS = [
     (re.compile(r"philips|purifier|airpurifier|\bac\d{4}|清淨", re.I), PHILIPS_PURIFIER),
     (re.compile(r"panasonic|aircon|\baircond|冷氣|cz-?t", re.I), PANASONIC_AC),
     (re.compile(r"hinet|\bcht|chunghwa|中華電信|小烏龜|modem|數據機", re.I), CHT_MODEM),
-    (re.compile(r"router|gateway|archer|deco|rt-|zyxel|tplink|tp-link|分享器|路由", re.I), WIFI_ROUTER),
+    (re.compile(r"repeater|extender|\brp-|mesh|中繼|router|gateway|archer|deco|rt-|zyxel|tplink|tp-link|分享器|路由", re.I), WIFI_ROUTER),
 ]
 
 CONFIDENCE_ORDER = {"高": 3, "中": 2, "低": 1, "": 0}
@@ -156,4 +156,13 @@ def guess_gateways(entries):
 def identify_all(entries, labels=None, gateway_ips=None):
     if gateway_ips is None:
         gateway_ips = guess_gateways(entries)
-    return [identify(e, labels=labels, gateway_ips=gateway_ips) for e in entries]
+    results = [identify(e, labels=labels, gateway_ips=gateway_ips) for e in entries]
+    # 中繼器常替後方裝置代轉 MAC，讓多個 IP 看起來共用中繼器的 MAC
+    counts = {}
+    for e in entries:
+        counts[e.mac] = counts.get(e.mac, 0) + 1
+    for r in results:
+        if counts[r.mac] > 1:
+            extra = f"{counts[r.mac]} 個 IP 共用此 MAC，可能是中繼器替後方裝置代轉"
+            r.note = f"{r.note}；{extra}" if r.note else extra
+    return results

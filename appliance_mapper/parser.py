@@ -101,7 +101,7 @@ def _guess_hostname(line, ip, mac_raw):
 
 
 def parse_text(text):
-    """從任意文字中找出同一行出現的 IP 與 MAC，回傳 Entry 清單（依 MAC 去除重複）。"""
+    """從任意文字中找出同一行出現的 IP 與 MAC，回傳 Entry 清單（相同 IP＋MAC 只留一筆）。"""
     entries = []
     seen = set()
     for line in text.splitlines():
@@ -114,8 +114,8 @@ def parse_text(text):
         if mac is None or is_skippable_mac(mac) or is_skippable_ip(ip):
             continue
         # Windows 的「Interface: 192.168.1.10 --- 0x5」那行沒有 MAC，已在上面排除
-        if mac in seen:
+        if (ip, mac) in seen:
             continue
-        seen.add(mac)
+        seen.add((ip, mac))
         entries.append(Entry(ip=ip, mac=mac, hostname=_guess_hostname(line, ip, mac_m.group(1)), line=line.strip()))
     return entries

@@ -65,6 +65,18 @@ class IdentifyTest(unittest.TestCase):
         r = identify(entry("00:AA:BB:00:00:01", hostname="HiNet-Modem"))
         self.assertEqual(r.candidates, [CHT_MODEM])
 
+    def test_asus_repeater(self):
+        r = identify(entry("04:D9:F5:00:00:01", ip="192.168.1.120"))
+        self.assertEqual(r.candidates, [WIFI_ROUTER])
+        self.assertEqual(r.confidence, "中")
+        r = identify(entry("04:D9:F5:00:00:01", ip="192.168.1.120", hostname="RP-AX58"))
+        self.assertEqual(r.confidence, "高")
+
+    def test_shared_mac_note(self):
+        results = identify_all([entry("04:D9:F5:00:00:01", ip="10.0.0.20"),
+                                entry("04:D9:F5:00:00:01", ip="10.0.0.21")])
+        self.assertTrue(all("共用此 MAC" in r.note for r in results))
+
     def test_unknown_gateway_gets_router(self):
         r = identify(entry("00:AA:BB:00:00:01", ip="192.168.1.1"), gateway_ips={"192.168.1.1"})
         self.assertEqual(r.candidates, [WIFI_ROUTER])

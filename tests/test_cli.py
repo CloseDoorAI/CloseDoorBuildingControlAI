@@ -57,7 +57,7 @@ class CliTest(unittest.TestCase):
     def test_explicit_gateway(self):
         _, out = run(str(SAMPLES / "linux_arp.txt"), "--gateway", "10.0.0.50", "--format", "json")
         data = {d["IP"]: d for d in json.loads(out)}
-        self.assertEqual(data["10.0.0.50"]["可能家電"][0], "WiFi 機（無線路由器／分享器）")
+        self.assertEqual(data["10.0.0.50"]["可能家電"][0], "WiFi 機（無線分享器／中繼器）")
 
     def test_big5_file(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -69,10 +69,10 @@ class CliTest(unittest.TestCase):
     def test_typical_home_network(self):
         _, out = run(str(SAMPLES / "windows_arp_home.txt"), "--format", "json")
         data = {d["IP"]: d["可能家電"] for d in json.loads(out)}
-        self.assertEqual(data["192.168.1.1"], ["中華電信數據機（小烏龜）", "WiFi 機（無線路由器／分享器）"])  # Askey
+        self.assertEqual(data["192.168.1.1"], ["中華電信數據機（小烏龜）", "WiFi 機（無線分享器／中繼器）"])  # Askey
         self.assertEqual(data["192.168.1.101"], ["LG 吸塵器", "LG 電子衣櫥"])
         self.assertEqual(data["192.168.1.105"], ["Panasonic 冷氣"])              # WNC 模組
-        self.assertEqual(data["192.168.1.110"], ["WiFi 機（無線路由器／分享器）"])  # Zyxel
+        self.assertEqual(data["192.168.1.110"], ["WiFi 機（無線分享器／中繼器）"])  # Zyxel
         self.assertEqual(data["192.168.1.113"][0], "Philips 空氣清淨機")          # MXCHIP
         self.assertEqual(data["192.168.1.111"], [])                              # 小米，不在清單
         self.assertEqual(data["192.168.1.114"], [])                              # 隨機 MAC

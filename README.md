@@ -14,7 +14,7 @@
 | LG 電子衣櫥 | 同上，主機名稱含 `styler` |
 | BenQ 電視 | BenQ／佳世達（Qisda）的 OUI |
 | 中華電信數據機（小烏龜） | Askey、Arcadyan、Sercomm 等電信設備代工廠 OUI；是預設閘道時可信度最高 |
-| WiFi 機（無線分享器） | TP-Link、ASUS、D-Link、NETGEAR、Zyxel 等網通廠 OUI，或位址是預設閘道 |
+| WiFi 機（無線分享器／中繼器） | ASUS（家中的中繼器）、TP-Link、D-Link、NETGEAR、Zyxel 等網通廠 OUI，或位址是預設閘道 |
 | Philips 空氣清淨機 | Philips／Versuni 的 OUI，或 MXCHIP、Espressif 等 Wi-Fi 模組加上主機名稱 |
 | Panasonic 冷氣 | Panasonic 的 OUI、WNC 啟碁的 Wi-Fi 模組，或其他模組加上主機名稱 |
 
@@ -54,7 +54,7 @@ python -m appliance_mapper my_arp.txt --only-matches
 ```
 IP            MAC                主機名稱  製造商                     可能家電                            可信度
 ------------  -----------------  --------  -------------------------  ----------------------------------  ------
-192.168.1.1   00:0A:EB:12:34:56  -         網通設備廠                 WiFi 機（無線路由器／分享器）       高
+192.168.1.1   00:0A:EB:12:34:56  -         網通設備廠                 WiFi 機（無線分享器／中繼器）       高
 192.168.1.20  00:1E:B2:AA:BB:01  -         LG                         LG 吸塵器、LG 電子衣櫥              中
 192.168.1.30  1C:E1:92:11:22:33  -         BenQ／佳世達               BenQ 電視                           高
 192.168.1.40  04:78:63:44:55:66  -         MXCHIP 慶科（Wi-Fi 模組）  Philips 空氣清淨機、Panasonic 冷氣  低
@@ -85,6 +85,8 @@ python -m appliance_mapper --run-arp --labels labels.csv
 - 許多家電（包含部分 Philips 空氣清淨機、Panasonic 冷氣的 Wi-Fi 轉接器）用 Espressif、MXCHIP、
   WNC 等模組廠的晶片，MAC 只會顯示模組廠，可信度標為「低」，同樣建議用開關機比對確認。
 - 手機、平板、電腦常使用「隨機 MAC」（私人 Wi-Fi 位址），工具會標示出來，家電通常不會使用。
+- 有些中繼器會替後方裝置代轉 MAC，讓好幾個 IP 共用中繼器的 MAC。工具會保留每一筆並在備註標出，
+  這時要靠路由器或中繼器後台的用戶端清單才分得出是哪台家電。
 - 預設閘道若未用 `--gateway` 指定，會把結尾為 `.1` 或 `.254` 的位址當作可能的閘道。
 
 ### 更新 OUI 對照表

@@ -65,9 +65,14 @@ class ParseTextTest(unittest.TestCase):
         ])
         self.assertEqual(entries[2].mac, "1C:E1:92:11:22:33")
 
-    def test_duplicate_mac_kept_once(self):
-        text = "192.168.1.5 aa-bb-cc-00-11-22 dynamic\n192.168.1.6 aa-bb-cc-00-11-22 dynamic\n"
+    def test_duplicate_line_kept_once(self):
+        text = "192.168.1.5 aa-bb-cc-00-11-22 dynamic\n192.168.1.5 aa-bb-cc-00-11-22 dynamic\n"
         self.assertEqual(len(parse_text(text)), 1)
+
+    def test_shared_mac_different_ips_kept(self):
+        # 中繼器代轉時，多個 IP 會共用同一個 MAC，兩筆都要保留
+        text = "192.168.1.5 aa-bb-cc-00-11-22 dynamic\n192.168.1.6 aa-bb-cc-00-11-22 dynamic\n"
+        self.assertEqual([e.ip for e in parse_text(text)], ["192.168.1.5", "192.168.1.6"])
 
     def test_empty(self):
         self.assertEqual(parse_text("no devices here"), [])
