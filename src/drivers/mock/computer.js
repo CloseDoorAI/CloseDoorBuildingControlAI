@@ -47,7 +47,13 @@ class MockComputer extends MockDriver {
   }
 
   describe() {
-    return { ...super.describe(), simulated: !this.live() };
+    const info = super.describe();
+    // 區網探測到的識別資訊（mDNS）只在有設定時才顯示，不給其他電腦多一排「—」
+    const extra = [
+      { key: 'deviceName', label: '裝置名稱' },
+      { key: 'modelCode', label: '硬體型號代碼' },
+    ].filter((f) => this.state[f.key]);
+    return { ...info, status: [...info.status, ...extra], simulated: !this.live() };
   }
 
   async applyCommand(key) {

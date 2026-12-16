@@ -150,6 +150,8 @@
       "options": {
         "initialState": {
           "os": "iPadOS（推測）",
+          "deviceName": "iPad Pro 2024",
+          "modelCode": "J720AP",
           "connection": "無線"
         }
       },

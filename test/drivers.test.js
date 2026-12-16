@@ -188,3 +188,10 @@ test('網路攝影機是唯讀資訊卡，不接受指令', async () => {
   assert.equal((await cam.getState()).modelName, 'DCS-8620LH');
   await assert.rejects(cam.applyCommand('power', true), CommandError);
 });
+
+test('電腦卡只在有探測資訊時才多出裝置名稱與型號代碼', () => {
+  const plain = make('mock:computer').describe().status.map((f) => f.key);
+  assert.ok(!plain.includes('modelCode'));
+  const ipad = make('mock:computer', { options: { initialState: { deviceName: 'iPad Pro 2024', modelCode: 'J720AP' } } }).describe().status.map((f) => f.key);
+  assert.ok(ipad.includes('modelCode') && ipad.includes('deviceName'));
+});
