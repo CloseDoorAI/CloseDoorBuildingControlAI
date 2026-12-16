@@ -5,6 +5,7 @@
  * 新增裝置類型不需要修改這個檔案。
  */
 
+const BT_ICONS = { speaker: '🔊', keyboard: '⌨️', mouse: '🖱️' };
 const ICONS = { computer: '💻', vacuum: '🧹', styler: '👔', tv: '📺', router: '📶', purifier: '🌬️', aircon: '❄️', modem: '🐢', repeater: '📡', audio: '🎵' };
 const POLL_MS = 2000;
 
@@ -160,7 +161,7 @@ function buildCard(device) {
 
   const card = el('article', { class: 'card', 'data-id': device.id },
     el('div', { class: 'card-head' },
-      el('div', { class: 'icon', 'aria-hidden': 'true' }, ICONS[device.type] || '🔌'),
+      el('div', { class: 'icon', 'aria-hidden': 'true' }, (device.type === 'bluetooth' ? BT_ICONS[device.kind] : ICONS[device.type]) || '🔌'),
       el('div', { class: 'title' }, el('h2', {}, device.name), refs.sub, refs.net),
       refs.dot),
     statusList,
@@ -227,6 +228,10 @@ function syncOptions(select, ctrl) {
 
 /** 網路在線狀態：有實測結果就顯示實測，否則註明未偵測 */
 function renderNet(node, device) {
+  if (device.type === 'bluetooth') {
+    node.textContent = '連線方式：藍牙（不經區網）';
+    return;
+  }
   const p = device.presence;
   const addr = p?.ip || device.address;
   if (p) {

@@ -92,7 +92,7 @@ class Hub {
       state = { online: false };
       error = err.message;
     }
-    const category = categoryOf(device.constructor.type);
+    const category = categoryOf(device.constructor.type, device.kind);
     const presence = this.presence ? this.presence.get(device.id) : null;
     return { ...device.describe(), category: category.id, categoryLabel: category.label, presence, state, error };
   }

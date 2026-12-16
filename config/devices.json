@@ -105,7 +105,7 @@
     },
     {
       "id": "pc-audio",
-      "name": "筆電音樂與藍牙",
+      "name": "筆電音樂輸出",
       "brand": "MSI 筆電",
       "room": "書房",
       "driver": "mock:pc-audio"
@@ -129,6 +129,40 @@
           "online": false,
           "connection": "待確認"
         }
+      }
+    },
+    {
+      "id": "bt-ue-boom",
+      "name": "UE Boom 喇叭",
+      "brand": "Ultimate Ears",
+      "room": "書房",
+      "driver": "mock:bt-device",
+      "options": {
+        "kind": "speaker",
+        "host": "MSI 筆電",
+        "btAddress": "00:0D:44:F4:50:E0"
+      }
+    },
+    {
+      "id": "bt-mx-master",
+      "name": "MX Master 3S 滑鼠",
+      "brand": "Logitech",
+      "room": "書房",
+      "driver": "mock:bt-device",
+      "options": {
+        "kind": "mouse",
+        "host": "MSI 筆電"
+      }
+    },
+    {
+      "id": "bt-g913",
+      "name": "G913 鍵盤",
+      "brand": "Logitech",
+      "room": "書房",
+      "driver": "mock:bt-device",
+      "options": {
+        "kind": "keyboard",
+        "host": "MSI 筆電"
       }
     }
   ]

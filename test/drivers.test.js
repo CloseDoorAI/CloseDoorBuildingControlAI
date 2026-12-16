@@ -23,7 +23,7 @@ test('每個模擬驅動都有合法的 schema 與初始狀態', async () => {
       if (c.type === 'select') assert.ok(c.options.some((o) => o.value === state[c.key]), `${name}.${c.key} 初始值不在選項中`);
     }
   }
-  assert.deepEqual([...types].sort(), ['aircon', 'audio', 'computer', 'modem', 'purifier', 'repeater', 'router', 'styler', 'tv', 'vacuum']);
+  assert.deepEqual([...types].sort(), ['aircon', 'audio', 'bluetooth', 'computer', 'modem', 'purifier', 'repeater', 'router', 'styler', 'tv', 'vacuum']);
 });
 
 test('基底類別依 schema 驗證指令', async () => {

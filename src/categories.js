@@ -14,9 +14,17 @@ const CATEGORIES = {
   computer: { id: 'computer', label: '電腦' },
 };
 
+/** 藍牙裝置依 kind 分：喇叭歸影音，鍵盤滑鼠歸周邊 */
+const BLUETOOTH = {
+  speaker: { id: 'media', label: '影音' },
+  keyboard: { id: 'peripheral', label: '電腦周邊' },
+  mouse: { id: 'peripheral', label: '電腦周邊' },
+};
+
 const OTHER = { id: 'other', label: '其他' };
 
-function categoryOf(type) {
+function categoryOf(type, kind) {
+  if (type === 'bluetooth') return BLUETOOTH[kind] || OTHER;
   return CATEGORIES[type] || OTHER;
 }
 

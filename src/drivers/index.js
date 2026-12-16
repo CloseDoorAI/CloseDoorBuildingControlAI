@@ -17,6 +17,7 @@ const drivers = {
   'mock:pc-audio': require('./mock/pc-audio'),
   'mock:computer': require('./mock/computer'),
   'mock:cht-mod': require('./mock/cht-mod'),
+  'mock:bt-device': require('./mock/bt-device'),
 };
 
 function registerDriver(name, DriverClass) {

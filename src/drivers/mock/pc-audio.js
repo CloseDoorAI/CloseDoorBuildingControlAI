@@ -37,7 +37,6 @@ class MockPcAudio extends MockDriver {
     return {
       status: [
         { key: 'outputName', label: '目前播放', wide: true },
-        { key: 'bluetoothSummary', label: '藍牙裝置（僅顯示）', format: 'list', wide: true },
       ],
       controls: [
         {
