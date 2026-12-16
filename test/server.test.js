@@ -28,7 +28,7 @@ test('GET /api/devices 列出所有裝置', async () => {
   const res = await fetch(`${base}/api/devices`);
   assert.equal(res.status, 200);
   const { devices } = await res.json();
-  assert.equal(devices.length, 18);
+  assert.equal(devices.length, 20);
   const brands = devices.map((d) => d.brand);
   for (const b of ['LG', 'BenQ', 'Philips', 'Panasonic', '中華電信', 'ASUS']) assert.ok(brands.some((x) => x.includes(b)), b);
   for (const d of devices) {
@@ -72,7 +72,7 @@ test('裝置帶有種類標籤，五台冷氣都在', async () => {
   assert.equal(devices.filter((d) => d.type === 'aircon').length, 5);
   assert.ok(devices.every((d) => d.category && d.categoryLabel));
   assert.deepEqual([...new Set(devices.map((d) => d.categoryLabel))].sort(),
-    ['影音', '清潔', '空調', '網路', '衣物護理', '電腦', '電腦周邊'].sort());
+    ['安全監控', '影音', '清潔', '空調', '網路', '衣物護理', '電腦', '電腦周邊'].sort());
   assert.ok(rooms.includes('未分配'));
   const byId = Object.fromEntries(devices.map((d) => [d.id, d]));
   assert.equal(byId['bt-ue-boom'].categoryLabel, '影音');

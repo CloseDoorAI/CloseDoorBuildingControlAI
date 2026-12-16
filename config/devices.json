@@ -191,6 +191,36 @@
         "host": "MSI 電腦",
         "match": "G913"
       }
+    },
+    {
+      "id": "dlink-cam-1",
+      "name": "D-Link 攝影機 1",
+      "brand": "D-Link",
+      "model": "DCS-8620LH",
+      "room": "未分配",
+      "address": "192.168.1.117",
+      "mac": "b0:c5:54:66:d0:9d",
+      "driver": "ip-camera",
+      "options": {
+        "initialState": {
+          "modelName": "DCS-8620LH"
+        }
+      }
+    },
+    {
+      "id": "dlink-cam-2",
+      "name": "D-Link 攝影機 2",
+      "brand": "D-Link",
+      "model": "DCS-8635LH",
+      "room": "未分配",
+      "address": "192.168.1.118",
+      "mac": "b0:c5:54:69:2c:3a",
+      "driver": "ip-camera",
+      "options": {
+        "initialState": {
+          "modelName": "DCS-8635LH"
+        }
+      }
     }
   ]
 }

@@ -6,7 +6,7 @@
  */
 
 const BT_ICONS = { speaker: '🔊', keyboard: '⌨️', mouse: '🖱️' };
-const ICONS = { computer: '💻', vacuum: '🧹', styler: '👔', tv: '📺', router: '📶', purifier: '🌬️', aircon: '❄️', modem: '🐢', repeater: '📡', audio: '🎵' };
+const ICONS = { computer: '💻', vacuum: '🧹', styler: '👔', tv: '📺', router: '📶', purifier: '🌬️', aircon: '❄️', modem: '🐢', repeater: '📡', audio: '🎵', camera: '📹' };
 const POLL_MS = 2000;
 
 const grid = document.getElementById('grid');

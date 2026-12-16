@@ -11,6 +11,7 @@ const CATEGORIES = {
   router: { id: 'network', label: '網路' },
   repeater: { id: 'network', label: '網路' },
   modem: { id: 'network', label: '網路' },
+  camera: { id: 'security', label: '安全監控' },
   computer: { id: 'computer', label: '電腦' },
 };
 
