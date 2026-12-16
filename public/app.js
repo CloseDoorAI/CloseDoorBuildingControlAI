@@ -203,7 +203,9 @@ function updateCard(device) {
   card.classList.toggle('is-sim', sim);
   refs.simTag.hidden = !sim;
   const readOnly = device.readOnly === true;
-  refs.roTag.hidden = !readOnly;
+  const partial = !readOnly && !sim && device.controls.some((c) => c.readOnly === true);
+  refs.roTag.hidden = !(readOnly || partial);
+  refs.roTag.textContent = partial ? '實測・部分項目僅讀取' : '實測・僅讀取';
   card.hidden = (currentRoom !== ALL && device.room !== currentRoom)
     || (currentCategory !== ALL && device.categoryLabel !== currentCategory);
   refs.dot.classList.toggle('on', isOn && online);
@@ -220,7 +222,8 @@ function updateCard(device) {
 
   const busy = s.rebooting === true || s.waking === true;
   for (const [key, input] of Object.entries(refs.inputs)) {
-    const disabled = sim || readOnly || !online || busy || (key !== 'power' && hasPower && !s.power);
+    const ctrl = device.controls.find((c) => c.key === key);
+    const disabled = sim || readOnly || (ctrl && ctrl.readOnly === true) || !online || busy || (key !== 'power' && hasPower && !s.power);
     input.disabled = disabled;
     if (document.activeElement === input && input.type === 'range') continue; // 拖曳中不覆蓋
     if (input.tagName === 'SELECT') syncOptions(input, device.controls.find((c) => c.key === key));

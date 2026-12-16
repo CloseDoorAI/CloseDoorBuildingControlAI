@@ -30,6 +30,13 @@ const ITEMS = {
   0x37: { key: 'pm25' },
 };
 
+/** 面板允許寫入的項目與合法範圍（模式：0 冷氣、1 除濕、2 送風、3 自動、4 暖氣；溫度：16 到 30 °C） */
+const WRITABLE = {
+  0x00: { key: 'power', min: 0, max: 1 },
+  0x01: { key: 'mode', min: 0, max: 4 },
+  0x03: { key: 'targetTemp', min: 16, max: 30 },
+};
+
 const MODE_LABEL = { 0: '冷氣', 1: '除濕', 2: '送風', 3: '自動', 4: '暖氣', 5: '舒適冷房' };
 
 /** 組出讀取某項目的 6 bytes 框架 */
@@ -40,6 +47,19 @@ function buildFrame(item) {
 }
 
 /** 解析回應的 6 bytes：回 { value } 或 { unsupported: true } */
+/**
+ * 組出寫入某項目的 6 bytes 框架：項目代碼的 bit7 = 1 表示寫入，值為 16 位元。
+ * 只有面板明確允許的項目（WRITABLE）才會被寫入，其他一律拒絕。
+ */
+function buildWriteFrame(item, value) {
+  if (!Object.prototype.hasOwnProperty.call(WRITABLE, item)) throw new Error(`不允許寫入的項目：0x${item.toString(16)}`);
+  const v = Number(value);
+  if (!Number.isInteger(v) || v < 0 || v > 0xffff) throw new Error('寫入的值必須是 0 到 65535 的整數');
+  const bytes = [0x06, 0x01, 0x80 | (item & 0x7f), (v >> 8) & 0xff, v & 0xff];
+  bytes.push(bytes.reduce((x, b) => x ^ b, 0));
+  return Buffer.from(bytes);
+}
+
 function parseFrame(buf) {
   if (!Buffer.isBuffer(buf) || buf.length !== 6) throw new Error('回應長度不是 6 bytes');
   const value = (buf[3] << 8) | buf[4];
@@ -97,6 +117,26 @@ function postFrame(ip, frame, timeoutMs, port = PORT) {
     req.on('error', reject);
     req.end(body);
   });
+}
+
+/** 讀單一項目（唯讀） */
+async function readItem(ip, item, { timeoutMs = 12000, port = PORT } = {}) {
+  const buf = await postFrame(ip, buildFrame(item), timeoutMs, port);
+  const parsed = parseFrame(buf);
+  return parsed.unsupported ? null : convert(ITEMS[item] || {}, parsed.value);
+}
+
+/** 寫入單一項目後讀回確認；讀回的值不同就丟錯誤。回傳讀回的值。 */
+async function writeItem(ip, item, value, { timeoutMs = 12000, port = PORT, settleMs = 800 } = {}) {
+  const spec = WRITABLE[item];
+  if (!spec) throw new Error('不允許寫入的項目');
+  if (value < spec.min || value > spec.max) throw new Error(`${spec.key} 超出範圍`);
+  const resp = await postFrame(ip, buildWriteFrame(item, value), timeoutMs, port);
+  if (parseFrame(resp).unsupported) throw new Error('冷氣不接受這個設定');
+  await new Promise((r) => setTimeout(r, settleMs));
+  const back = await readItem(ip, item, { timeoutMs, port });
+  if (back !== value) throw new Error(`寫入後讀回的值不符（要求 ${value}，讀回 ${back}）`);
+  return back;
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -160,6 +200,31 @@ class LanAcMonitor {
     return this.values.get(id) || null;
   }
 
+  /**
+   * 寫入單一項目（只允許 WRITABLE 內的項目），寫入並讀回確認後更新快取。
+   * 與輪詢共用同一把鎖：一次只對模組做一件事。
+   */
+  async write(id, item, value, opts = {}) {
+    const d = this.devices.find((x) => x.id === id);
+    if (!d) throw new Error('找不到這台冷氣');
+    const spec = WRITABLE[item];
+    if (!spec) throw new Error('不允許寫入的項目');
+    for (let i = 0; this.running && i < 150; i += 1) await sleep(200);
+    if (this.running) throw new Error('冷氣忙碌中，請稍後再試');
+    this.running = true;
+    try {
+      const writeFn = this.writeFn || writeItem;
+      const back = await writeFn(d.address, item, value, opts);
+      const prev = this.values.get(id) || {};
+      const next = { ...prev, [spec.key]: back, checkedAt: this.now().toISOString() };
+      if (spec.key === 'mode') next.modeLabel = MODE_LABEL[back] || `代碼 ${back}`;
+      this.values.set(id, next);
+      return back;
+    } finally {
+      this.running = false;
+    }
+  }
+
   start(intervalMs = 30000) {
     this.stop();
     const run = () => this.checkOnce().catch((err) => this.log.error(`冷氣讀取錯誤：${err.message}`));
@@ -174,4 +239,4 @@ class LanAcMonitor {
   }
 }
 
-module.exports = { buildFrame, parseFrame, convert, parseSoapResponse, readStatus, LanAcMonitor, ITEMS, MODE_LABEL, PORT };
+module.exports = { buildFrame, buildWriteFrame, parseFrame, convert, parseSoapResponse, readStatus, readItem, writeItem, LanAcMonitor, ITEMS, WRITABLE, MODE_LABEL, PORT };

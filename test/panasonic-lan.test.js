@@ -82,12 +82,62 @@ test('LanAcMonitor：逐台讀取、失敗保留上一次結果，且 hub 的冷
   const live = await hub.getDeviceSnapshot('ac-x');
   assert.equal(live.simulated, false);
   assert.ok(live.controls.length > 0, "控制項要保留");
-  assert.equal(live.readOnly, true);
-  await assert.rejects(() => hub.command("ac-x", "power", true), /只能讀取/);
+  assert.notEqual(live.readOnly, true, '電源、模式、設定溫度已開放');
+  const byKey = Object.fromEntries(live.controls.map((c) => [c.key, c]));
+  assert.ok(!byKey.power.readOnly && !byKey.mode.readOnly && !byKey.targetTemp.readOnly);
+  assert.equal(byKey.targetTemp.step, 1, '冷氣只收整數度');
+  assert.equal(byKey.fanSpeed.readOnly, true, '風量尚未確認格式，單項停用');
+  assert.equal(byKey.nanoe.readOnly, true);
+  const writes = [];
+  monitor.writeFn = async (ip, item, value) => { writes.push([ip, item, value]); return value; };
+  await hub.command('ac-x', 'mode', 'dry');
+  await hub.command('ac-x', 'targetTemp', 24);
+  await hub.command('ac-x', 'power', false);
+  assert.deepEqual(writes, [['10.0.0.5', 0x01, 1], ['10.0.0.5', 0x03, 24], ['10.0.0.5', 0x00, 0]]);
+  await assert.rejects(() => hub.command('ac-x', 'fanSpeed', 'low'), /只能讀取/);
+  monitor.writeFn = async () => { throw new Error('讀回的值不符'); };
+  await assert.rejects(() => hub.command('ac-x', 'power', true), /冷氣控制失敗/);
   assert.equal(live.state.roomTemp, 23);
   assert.equal(live.state.power, true);
   fail = true;
   await monitor.checkOnce();
   assert.equal((await hub.getDeviceSnapshot('ac-x')).state.roomTemp, 23);
   assert.equal((await hub.getDeviceSnapshot('ac-y')).simulated, true);
+});
+
+test('寫入框架：項目代碼 bit7 = 1、XOR 正確，只允許電源、模式、設定溫度，且限制範圍', () => {
+  assert.equal(lan.buildWriteFrame(0x01, 1).toString('hex'), '060181000187'); // 實機寫入除濕所用的框架
+  assert.equal(lan.buildWriteFrame(0x00, 1).toString('hex'), '060180000186'); // 開機
+  assert.throws(() => lan.buildWriteFrame(0x02, 1), /不允許/);
+  assert.throws(() => lan.buildWriteFrame(0x37, 1), /不允許/);
+  assert.throws(() => lan.buildWriteFrame(0x00, 1.5), /整數/);
+});
+
+test('writeItem：寫入後讀回確認（本機假模組）；讀回不符或超出範圍會丟錯', async () => {
+  const state = { 0x01: 0, 0x03: 27 };
+  let ignoreWrites = false;
+  const server = http.createServer((req, res) => {
+    let body = '';
+    req.on('data', (c) => { body += c; });
+    req.on('end', () => {
+      const frame = Buffer.from(/<NewSaanetValue>([0-9A-F]+)</.exec(body)[1], 'hex');
+      const write = (frame[2] & 0x80) !== 0;
+      const item = frame[2] & 0x7f;
+      if (write && !ignoreWrites) state[item] = (frame[3] << 8) | frame[4];
+      const v = state[item] ?? 0xffff;
+      const out = Buffer.from([0x06, 0x01, frame[2], v >> 8, v & 0xff, 0]);
+      res.end(`<RetSaanetValue>${out.toString('hex')}</RetSaanetValue>`);
+    });
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const opts = { port: server.address().port, timeoutMs: 3000, settleMs: 0 };
+  try {
+    assert.equal(await lan.writeItem('127.0.0.1', 0x01, 1, opts), 1);
+    assert.equal(state[0x01], 1);
+    await assert.rejects(() => lan.writeItem('127.0.0.1', 0x03, 99, opts), /超出範圍/);
+    ignoreWrites = true;
+    await assert.rejects(() => lan.writeItem('127.0.0.1', 0x03, 24, opts), /讀回的值不符/);
+  } finally {
+    server.close();
+  }
 });

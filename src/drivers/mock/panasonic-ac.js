@@ -8,6 +8,14 @@ const LIVE_MODE = { 0: 'cool', 1: 'dry', 2: 'fan', 3: 'auto', 4: 'heat', 5: 'coo
 const MODE_TEXT = { cool: '冷氣', dry: '除濕', fan: '送風', auto: '自動', heat: '暖氣' };
 const LIVE_FAN = { 0: 'auto', 1: 'low', 2: 'low', 3: 'mid', 4: 'high', 5: 'high' };
 
+/** 實測時可寫的項目：面板指令 → TaiSEIA 項目與值（只列已確認格式的項目） */
+const MODE_CODE = { cool: 0, dry: 1, fan: 2, auto: 3, heat: 4 };
+const LIVE_WRITE = {
+  power: { item: 0x00, encode: (v) => (v ? 1 : 0) },
+  mode: { item: 0x01, encode: (v) => MODE_CODE[v] },
+  targetTemp: { item: 0x03, encode: (v) => Math.round(Number(v)) },
+};
+
 function liveToState(v) {
   return {
     online: true,
@@ -98,13 +106,26 @@ class MockPanasonicAc extends MockDriver {
     const live = this.live();
     const base = super.describe();
     if (!live) return base;
-    // 控制項保留（版面不變），但實測階段只讀，所以標為 readOnly，前端會停用
-    return { ...base, simulated: false, readOnly: true };
+    // 控制項全部保留（版面不變）：電源、模式、設定溫度可寫，其餘（風量、nanoe）尚未確認寫入格式，單項停用
+    const controls = base.controls.map((c) => {
+      if (c.key === 'targetTemp') return { ...c, step: 1 }; // 冷氣只收整數度
+      return LIVE_WRITE[c.key] ? c : { ...c, readOnly: true };
+    });
+    return { ...base, simulated: false, controls };
   }
 
   async applyCommand(key, value) {
-    if (this.live()) throw new CommandError('這台冷氣目前只能讀取，尚未開放遠端控制', 409);
-    return super.applyCommand(key, value);
+    if (!this.live()) return super.applyCommand(key, value);
+    const spec = LIVE_WRITE[key];
+    if (!spec || !this.liveSource || typeof this.liveSource.write !== 'function') {
+      throw new CommandError('這個項目目前只能讀取，尚未開放控制', 409);
+    }
+    try {
+      await this.liveSource.write(this.id, spec.item, spec.encode(value));
+    } catch (err) {
+      throw new CommandError(`冷氣控制失敗：${err.message}`, 502);
+    }
+    return undefined;
   }
 
   tick(seconds) {
