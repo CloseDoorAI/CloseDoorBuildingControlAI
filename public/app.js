@@ -5,7 +5,7 @@
  * 新增裝置類型不需要修改這個檔案。
  */
 
-const ICONS = { vacuum: '🤖', styler: '👔', tv: '📺', router: '📶', purifier: '🌬️', aircon: '❄️' };
+const ICONS = { vacuum: '🤖', styler: '👔', tv: '📺', router: '📶', purifier: '🌬️', aircon: '❄️', modem: '🐢' };
 const POLL_MS = 2000;
 
 const grid = document.getElementById('grid');

@@ -12,6 +12,7 @@ const drivers = {
   'mock:wifi-router': require('./mock/wifi-router'),
   'mock:philips-purifier': require('./mock/philips-purifier'),
   'mock:panasonic-ac': require('./mock/panasonic-ac'),
+  'mock:cht-modem': require('./mock/cht-modem'),
 };
 
 function registerDriver(name, DriverClass) {

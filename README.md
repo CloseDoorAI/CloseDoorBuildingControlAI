@@ -29,7 +29,8 @@ npm test           # 執行測試
 | 掃地機器人 | LG | 狀態、電量、本次清掃面積 | 開始／暫停／返回充電、清掃模式、吸力 |
 | 電子衣櫥 | LG Styler | 狀態、剩餘時間、門 | 電源、行程、開始／暫停 |
 | 客廳電視 | BenQ | 訊號源、音量、靜音 | 電源、訊號源、音量、靜音 |
-| WiFi 分享器 | 品牌待確認 | 網路、連線裝置數、下載速度、運作時間 | WiFi、訪客網路、重新啟動 |
+| 無線分享器 | 品牌待確認 | 網路、連線裝置數、下載速度、運作時間 | WiFi、訪客網路、重新啟動 |
+| 光世代數據機（小烏龜） | 中華電信 | 網際網路、光纖訊號、方案、運作時間 | 重新啟動 |
 | 空氣清淨機 | Philips | PM2.5、空氣品質、濾網壽命 | 電源、模式、風速、兒童鎖 |
 | 客廳冷氣 | Panasonic | 室內溫度／濕度、室外溫度 | 電源、運轉模式、設定溫度、風量、nanoe™ X |
 
@@ -40,7 +41,7 @@ npm test           # 執行測試
 ```
 config/devices.json   每台裝置用哪個驅動、名稱、房間
 src/drivers/base.js   DeviceDriver 共同介面＋依 schema 驗證指令
-src/drivers/mock/     六種模擬驅動
+src/drivers/mock/     七種模擬驅動
 src/drivers/index.js  驅動名稱 → 類別的目錄
 src/hub.js            建立裝置、查詢、下指令、推進模擬時間
 src/server.js         HTTP API 與靜態網頁
@@ -73,7 +74,9 @@ public/               前端（依 schema 自動產生卡片）
 | Panasonic 冷氣 | 台灣機型多半使用 **Panasonic Smart App**（非海外的 Comfort Cloud），社群有非官方的 [Home Assistant 整合 panasonic_smart_app](https://github.com/osk2/panasonic_smart_app)，可參考其 API 呼叫方式；海外機型則可參考 [Comfort Cloud 整合 panasonic_cc](https://github.com/sockless-coding/panasonic_cc) | 你的冷氣是用哪個 App 綁定；非官方 API 可能隨 App 更新失效，且有登入次數限制 |
 | Philips 空氣清淨機 | 舊款 Wi-Fi 機型支援**區網 CoAP 本地協定**，可參考 [philips-airpurifier-coap](https://github.com/kongo09/philips-airpurifier-coap)、[py-air-control](https://github.com/shexbeer/py-air-control)；完全本地、不經雲端 | 型號是否支援本地 CoAP（部分新款僅能用 Philips Air+ App 雲端控制，可能無本地介面） |
 | BenQ 電視 | 若為 Android TV／Google TV 機種：開啟開發人員選項後用 **ADB over 網路** 控制電源、音量、訊號源；或用 Google Cast 控制媒體；也可透過其他 HDMI-CEC 裝置間接開關機 | 實際型號與作業系統；ADB 是否可在區網開啟；開機需否 Wake-on-LAN |
-| WiFi 分享器 | 依品牌而定：ASUS（路由器 API／Home Assistant AsusRouter）、TP-Link Deco（雲端 API）、Mesh 系統等；通用方式有 SNMP、UPnP 讀取流量 | **請告訴我分享器品牌與型號**；重新啟動等寫入操作多需管理者帳密 |
+| 無線分享器 | 區網掃描發現 Zyxel 與 D-Link 裝置，可能是其中之一。依品牌而定：ASUS（路由器 API／Home Assistant AsusRouter）、TP-Link Deco（雲端 API）、Mesh 系統等；通用方式有 SNMP、UPnP 讀取流量 | **請告訴我分享器品牌與型號**；重新啟動等寫入操作多需管理者帳密 |
+
+| 中華電信數據機（小烏龜） | 區網掃描在 192.168.1.1 發現 Askey（亞旭）裝置，與中華電信常見的光世代閘道器廠牌相符。可能透過網頁管理介面（預設 192.168.1.1）讀取連線狀態；部分機型支援 TR-064／UPnP IGD 查詢連線與流量 | 機型；管理介面帳密是否由中華電信鎖定；重新啟動是否允許用戶操作（**風險較高，建議先只做唯讀狀態**） |
 
 建議的整合順序：Philips（本地協定、風險低）→ LG ThinQ（官方 API）→ Panasonic → BenQ → 分享器。
 

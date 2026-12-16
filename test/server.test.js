@@ -24,13 +24,13 @@ const post = (id, body) => fetch(`${base}/api/devices/${id}/commands`, {
   body: typeof body === 'string' ? body : JSON.stringify(body),
 });
 
-test('GET /api/devices 列出六台裝置', async () => {
+test('GET /api/devices 列出七台裝置', async () => {
   const res = await fetch(`${base}/api/devices`);
   assert.equal(res.status, 200);
   const { devices } = await res.json();
-  assert.equal(devices.length, 6);
+  assert.equal(devices.length, 7);
   const brands = devices.map((d) => d.brand);
-  for (const b of ['LG', 'BenQ', 'Philips', 'Panasonic']) assert.ok(brands.includes(b));
+  for (const b of ['LG', 'BenQ', 'Philips', 'Panasonic', '中華電信']) assert.ok(brands.includes(b));
   for (const d of devices) {
     assert.ok(d.state && Array.isArray(d.controls) && Array.isArray(d.status));
   }

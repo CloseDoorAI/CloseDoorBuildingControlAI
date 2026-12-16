@@ -23,7 +23,7 @@ test('每個模擬驅動都有合法的 schema 與初始狀態', async () => {
       if (c.type === 'select') assert.ok(c.options.some((o) => o.value === state[c.key]), `${name}.${c.key} 初始值不在選項中`);
     }
   }
-  assert.deepEqual([...types].sort(), ['aircon', 'purifier', 'router', 'styler', 'tv', 'vacuum']);
+  assert.deepEqual([...types].sort(), ['aircon', 'modem', 'purifier', 'router', 'styler', 'tv', 'vacuum']);
 });
 
 test('基底類別依 schema 驗證指令', async () => {
@@ -128,4 +128,18 @@ test('WiFi 分享器：重新啟動期間拒絕指令，結束後恢復', async 
   assert.equal(s.rebooting, false);
   assert.equal(s.internet, true);
   assert.equal((await r.execute('guestWifi', true)).guestWifi, true);
+});
+
+test('中華電信數據機：重新啟動約 2 分鐘後恢復連線', async () => {
+  const m = make('mock:cht-modem');
+  let s = await m.execute('reboot');
+  assert.equal(s.internet, false);
+  assert.equal(s.fiber, 'rebooting');
+  await assert.rejects(m.execute('reboot'), /重新啟動中/);
+  m.tick(60);
+  assert.equal((await m.getState()).internet, false);
+  m.tick(61);
+  s = await m.getState();
+  assert.equal(s.internet, true);
+  assert.equal(s.rebooting, false);
 });
