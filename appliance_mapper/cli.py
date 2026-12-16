@@ -7,11 +7,14 @@ import subprocess
 import sys
 import unicodedata
 
+from .bluetooth import CONNECTED, parse_bluetooth_text, read_local_bluetooth
 from .identify import identify_all
 from .parser import normalize_mac, parse_text
 
 COLUMNS = [("IP", "ip"), ("MAC", "mac"), ("主機名稱", "hostname"), ("製造商", "vendor"),
            ("可能家電", "candidates"), ("可信度", "confidence")]
+BT_COLUMNS = [("名稱", "hostname"), ("藍牙位址", "mac"), ("連線狀態", "connection"), ("製造商", "vendor"),
+              ("可能家電", "candidates"), ("可信度", "confidence")]
 
 
 def display_width(text):
@@ -30,26 +33,49 @@ def _cell(result, attr):
     return value or "-"
 
 
-def render_table(results, show_notes=True):
-    if not results:
-        return "找不到任何 IP 與 MAC 配對，請確認輸入是 arp -a 或 DHCP 清單的文字。"
-    rows = [[_cell(r, attr) for _, attr in COLUMNS] for r in results]
-    headers = [h for h, _ in COLUMNS]
+def _grid(results, columns):
+    rows = [[_cell(r, attr) for _, attr in columns] for r in results]
+    headers = [h for h, _ in columns]
     widths = [max(display_width(x) for x in col) for col in zip(headers, *rows)]
     sep = "  "
     lines = [sep.join(pad(h, w) for h, w in zip(headers, widths)).rstrip(),
              sep.join("-" * w for w in widths)]
     for row in rows:
         lines.append(sep.join(pad(c, w) for c, w in zip(row, widths)).rstrip())
-    if show_notes:
-        notes = [(r.ip, r.note) for r in results if r.note]
-        if notes:
+    return lines
+
+
+def _notes(results, label):
+    notes = [(label(r), r.note) for r in results if r.note]
+    if not notes:
+        return []
+    return ["", "備註："] + [f"  {key}：{note}" for key, note in notes]
+
+
+def render_table(results, show_notes=True, bluetooth_requested=False):
+    net = [r for r in results if r.kind == "網路"]
+    bt = [r for r in results if r.kind == "藍牙"]
+    lines = []
+    if net:
+        lines += _grid(net, COLUMNS)
+        if show_notes:
+            lines += _notes(net, lambda r: r.ip)
+        found = sum(1 for r in net if r.candidates)
+        lines += ["", f"網路：共 {len(net)} 台裝置，其中 {found} 台可能是目標家電或 WiFi 機。"]
+    elif not bluetooth_requested:
+        return "找不到任何 IP 與 MAC 配對，請確認輸入是 arp -a 或 DHCP 清單的文字。"
+    if bluetooth_requested:
+        if lines:
             lines.append("")
-            lines.append("備註：")
-            lines.extend(f"  {ip}：{note}" for ip, note in notes)
-    found = sum(1 for r in results if r.candidates)
-    lines.append("")
-    lines.append(f"共 {len(results)} 台裝置，其中 {found} 台可能是目標家電或 WiFi 機。")
+        lines.append("【藍牙裝置】")
+        if bt:
+            lines += _grid(bt, BT_COLUMNS)
+            if show_notes:
+                lines += _notes(bt, lambda r: r.hostname or r.mac)
+            connected = sum(1 for r in bt if r.connection == CONNECTED)
+            lines += ["", f"藍牙：共 {len(bt)} 台已配對裝置，其中 {connected} 台目前已連線。"]
+        else:
+            lines.append("沒有找到已配對的藍牙裝置。")
     return "\n".join(lines)
 
 
@@ -108,6 +134,10 @@ def build_parser():
     )
     p.add_argument("files", nargs="*", help="arp -a 輸出或 DHCP 清單的文字檔；省略時從標準輸入讀取")
     p.add_argument("--run-arp", action="store_true", help="直接執行本機的 arp -a 並解析結果")
+    p.add_argument("--bluetooth", action="store_true",
+                   help="一併列出本機已配對／已連線的藍牙裝置（只讀取，不配對也不連線）")
+    p.add_argument("--bluetooth-file", action="append", default=[], metavar="檔案",
+                   help="讀取先存好的藍牙清單（Windows PowerShell JSON、macOS system_profiler JSON 或 bluetoothctl 輸出）")
     p.add_argument("--format", choices=["table", "json", "both"], default="table", help="輸出格式（預設 table）")
     p.add_argument("--json-out", metavar="檔案", help="另外把 JSON 結果寫入此檔案")
     p.add_argument("--labels", metavar="檔案", help="自訂標籤檔，每行「MAC,名稱」")
@@ -125,18 +155,33 @@ def main(argv=None):
         except (OSError, ValueError):
             pass
 
+    bluetooth_requested = args.bluetooth or bool(args.bluetooth_file)
+    bt_entries = []
+    if args.bluetooth:
+        found, error = read_local_bluetooth()
+        if error:
+            print(error, file=sys.stderr)
+        bt_entries += found
+    for path in args.bluetooth_file:
+        try:
+            bt_entries += parse_bluetooth_text(read_text_file(path))
+        except ValueError as exc:
+            print(f"無法解析藍牙清單 {path}：{exc}", file=sys.stderr)
+    # 已連線的排前面
+    bt_entries.sort(key=lambda e: e.connection != CONNECTED)
+
     texts = []
     if args.run_arp:
         texts.append(run_arp())
     for path in args.files:
         texts.append(read_text_file(path))
-    if not texts:
+    if not texts and not bluetooth_requested:
         if sys.stdin.isatty():
-            print("請提供檔案、使用 --run-arp，或把 arp -a 的輸出用管線傳入。", file=sys.stderr)
+            print("請提供檔案、使用 --run-arp 或 --bluetooth，或把 arp -a 的輸出用管線傳入。", file=sys.stderr)
             return 2
         texts.append(sys.stdin.read())
 
-    entries = parse_text("\n".join(texts))
+    entries = parse_text("\n".join(texts)) + bt_entries
     labels = load_labels(args.labels) if args.labels else None
     gateways = set(args.gateway) if args.gateway else None
     results = identify_all(entries, labels=labels, gateway_ips=gateways)
@@ -144,7 +189,7 @@ def main(argv=None):
         results = [r for r in results if r.candidates]
 
     if args.format in ("table", "both"):
-        print(render_table(results))
+        print(render_table(results, bluetooth_requested=bluetooth_requested))
     if args.format == "both":
         print()
     if args.format in ("json", "both"):

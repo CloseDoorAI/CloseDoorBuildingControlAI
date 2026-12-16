@@ -42,6 +42,8 @@ class Entry:
     mac: str
     hostname: str = ""
     line: str = ""
+    kind: str = "網路"      # 「網路」或「藍牙」
+    connection: str = ""    # 藍牙：已連線／未連線／未知
 
 
 def normalize_mac(raw):

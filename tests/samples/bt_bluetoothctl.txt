@@ -1,0 +1,2 @@
+Device 38:18:4C:00:00:01 WH-1000XM4
+Device 4C:BC:E9:00:00:02 LG Styler

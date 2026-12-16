@@ -111,7 +111,7 @@ class IdentifyTest(unittest.TestCase):
 
     def test_to_dict_keys(self):
         d = identify(entry("1C:E1:92:11:22:33")).to_dict()
-        self.assertEqual(list(d), ["IP", "MAC", "主機名稱", "製造商", "可能家電", "可信度", "備註"])
+        self.assertEqual(list(d), ["類型", "連線狀態", "IP", "MAC", "主機名稱", "製造商", "可能家電", "可信度", "備註"])
 
 
 if __name__ == "__main__":

@@ -1,0 +1,3 @@
+{"SPBluetoothDataType":[{"controller_properties":{"controller_address":"F0:18:98:00:00:00"},
+ "device_connected":[{"AirPods Pro":{"device_address":"AC:90:85:00:00:01","device_minorType":"Headphones"}}],
+ "device_not_connected":[{"LG Styler":{"device_address":"4C:BC:E9:00:00:02"}}]}]}

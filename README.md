@@ -49,6 +49,43 @@ python -m appliance_mapper my_arp.txt --only-matches
 小提醒：ARP 快取只會列出電腦最近有通訊過的裝置。若少了某台家電，可先用手機 App 操作它一下，
 或對整個網段 ping 一輪後再執行 `arp -a`。路由器的 DHCP 清單通常比較完整，也會附主機名稱。
 
+### 藍牙裝置
+
+加上 `--bluetooth` 會一併列出這台電腦已配對的藍牙裝置，並標示目前是否已連線（已連線的排在前面）。
+同樣只讀取，不會配對、連線或修改藍牙設定。
+
+```bash
+# 網路裝置與藍牙裝置一起列
+python -m appliance_mapper --run-arp --bluetooth
+
+# 只看藍牙
+python -m appliance_mapper --bluetooth
+```
+
+各系統讀取的方式：
+
+| 系統 | 使用的唯讀指令 | 連線狀態 |
+| --- | --- | --- |
+| Windows | PowerShell `Get-PnpDevice -Class Bluetooth` | 讀取裝置的「已連線」屬性；部分驅動讀不到時顯示「未知」 |
+| macOS | `system_profiler SPBluetoothDataType -json` | 已連線／未連線 |
+| Linux | `bluetoothctl devices Connected` 與 `bluetoothctl devices` | 已連線／未連線 |
+
+也可以先把清單存成檔案，再用 `--bluetooth-file` 讀入（可重複指定）：
+
+```powershell
+# Windows PowerShell：存成 JSON（指令內容與工具內 WINDOWS_SCRIPT 相同）
+Get-PnpDevice -Class Bluetooth | ForEach-Object { $c = $null; try { $c = (Get-PnpDeviceProperty -InstanceId $_.InstanceId -KeyName '{83DA6326-97A6-4088-9453-A1923F573B29} 15' -ErrorAction Stop).Data } catch {}; [pscustomobject]@{ FriendlyName = $_.FriendlyName; InstanceId = $_.InstanceId; Status = [string]$_.Status; Connected = $c } } | ConvertTo-Json -Compress > my_bt.json
+python -m appliance_mapper --bluetooth-file my_bt.json
+```
+
+```bash
+system_profiler SPBluetoothDataType -json > my_bt.json   # macOS
+bluetoothctl devices > my_bt.txt                         # Linux
+```
+
+藍牙裝置一樣會用位址的 OUI 與裝置名稱推測可能家電（例如名稱含 Styler、Philips）。
+藍牙低功耗裝置常用隨機位址，這時只能靠名稱判斷。
+
 ### 輸出範例
 
 ```
@@ -62,7 +99,7 @@ IP            MAC                主機名稱  製造商                     可
 192.168.1.60  DA:A1:19:01:02:03  -         （隨機 MAC）               -                                   -
 ```
 
-JSON 每筆的欄位為 `IP`、`MAC`、`主機名稱`、`製造商`、`可能家電`（清單，依可能性排序）、`可信度`、`備註`。
+JSON 每筆的欄位為 `類型`（網路／藍牙）、`連線狀態`（藍牙才有）、`IP`（藍牙為空字串）、`MAC`、`主機名稱`、`製造商`、`可能家電`（清單，依可能性排序）、`可信度`、`備註`。
 
 ### 自訂標籤
 

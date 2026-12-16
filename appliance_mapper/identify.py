@@ -57,9 +57,13 @@ class Result:
     candidates: list = field(default_factory=list)
     confidence: str = ""
     note: str = ""
+    kind: str = "網路"
+    connection: str = ""
 
     def to_dict(self):
         return {
+            "類型": self.kind,
+            "連線狀態": self.connection,
             "IP": self.ip,
             "MAC": self.mac,
             "主機名稱": self.hostname,
@@ -100,6 +104,9 @@ def identify(entry, labels=None, gateway_ips=()):
         candidates = list(candidates)
         if note:
             notes.append(note)
+    elif is_random_mac(entry.mac) and entry.kind == "藍牙":
+        vendor, candidates, confidence = "（隨機位址）", [], ""
+        notes.append("藍牙低功耗裝置常用隨機位址，請看裝置名稱判斷")
     elif is_random_mac(entry.mac):
         vendor, candidates, confidence = "（隨機 MAC）", [], ""
         notes.append("隨機 MAC 多為手機、平板或電腦的隱私位址，家電通常不會使用")
@@ -116,7 +123,7 @@ def identify(entry, labels=None, gateway_ips=()):
         else:
             candidates = _merge(candidates, hinted)
             confidence = confidence or "低"
-        notes.append(f"主機名稱「{hostname}」符合關鍵字")
+        notes.append(f"名稱「{hostname}」符合關鍵字")
 
     if entry.ip in gateway_ips and CHT_MODEM in candidates:
         candidates = _merge([CHT_MODEM], candidates)
@@ -145,6 +152,8 @@ def identify(entry, labels=None, gateway_ips=()):
         candidates=candidates,
         confidence=confidence,
         note="；".join(notes),
+        kind=entry.kind,
+        connection=entry.connection,
     )
 
 
@@ -160,9 +169,11 @@ def identify_all(entries, labels=None, gateway_ips=None):
     # 中繼器常替後方裝置代轉 MAC，讓多個 IP 看起來共用中繼器的 MAC
     counts = {}
     for e in entries:
+        if e.kind != "網路":
+            continue
         counts[e.mac] = counts.get(e.mac, 0) + 1
     for r in results:
-        if counts[r.mac] > 1:
+        if r.kind == "網路" and counts[r.mac] > 1:
             extra = f"{counts[r.mac]} 個 IP 共用此 MAC，可能是中繼器替後方裝置代轉"
             r.note = f"{r.note}；{extra}" if r.note else extra
     return results
