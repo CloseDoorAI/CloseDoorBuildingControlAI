@@ -25,6 +25,7 @@ class MockLgStyler extends MockDriver {
         { key: 'phase', label: '狀態', format: 'map', map: PHASE },
         { key: 'remainingMinutes', label: '剩餘時間', unit: '分鐘' },
         { key: 'doorOpen', label: '門', format: 'bool', true: '開啟', false: '關閉' },
+        { key: 'remoteControl', label: '遠端控制', format: 'bool', true: '已開啟', false: '未開啟（需在機器上開啟）' },
       ],
       controls: [
         { key: 'power', label: '電源', type: 'toggle' },
@@ -41,10 +42,44 @@ class MockLgStyler extends MockDriver {
   }
 
   static initialState() {
-    return { power: false, phase: 'idle', course: 'standard', remainingMinutes: 0, doorOpen: false };
+    return { power: false, phase: 'idle', course: 'standard', remainingMinutes: 0, doorOpen: false, remoteControl: true };
+  }
+
+  /** 由 Hub 接上 LG ThinQ 實測（唯讀）；有資料時卡片改為實測，控制項保留但停用 */
+  attachThinqSource(monitor) {
+    this.thinqSource = monitor;
+  }
+
+  live() {
+    return this.thinqSource ? this.thinqSource.lookup(this.constructor.type) : null;
+  }
+
+  describe() {
+    const base = super.describe();
+    const v = this.live();
+    if (!v) return base;
+    const model = [v.modelName, base.model && base.model !== v.modelName ? base.model : null].filter(Boolean).join(' · ');
+    return { ...base, model, simulated: false, readOnly: true };
+  }
+
+  async getState() {
+    const v = this.live();
+    if (!v) return { ...this.state };
+    return {
+      online: true,
+      live: true,
+      checkedAt: v.checkedAt,
+      power: v.power,
+      phase: v.phase,
+      course: null, // 行程代碼對照尚未確認，不猜
+      remainingMinutes: v.remainingMinutes,
+      doorOpen: v.doorOpen,
+      remoteControl: v.remoteControl,
+    };
   }
 
   async applyCommand(key, value) {
+    if (this.live()) throw new CommandError('這台電子衣櫥目前只能讀取，尚未開放遠端控制', 409);
     const s = this.state;
     if (key === 'power') {
       s.power = value;

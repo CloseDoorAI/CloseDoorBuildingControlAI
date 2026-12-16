@@ -34,6 +34,38 @@ class MockLgVacuum extends MockDriver {
     return { power: true, activity: 'charging', battery: 64, filterCleanDue: false, lastUsedMinutes: 12 };
   }
 
+  /** 由 Hub 接上 LG ThinQ 實測（唯讀）；有資料時卡片改為實測 */
+  attachThinqSource(monitor) {
+    this.thinqSource = monitor;
+  }
+
+  live() {
+    return this.thinqSource ? this.thinqSource.lookup(this.constructor.type) : null;
+  }
+
+  describe() {
+    const base = super.describe();
+    const v = this.live();
+    if (!v) return base;
+    const model = [v.modelName, base.model && base.model !== v.modelName ? base.model : null].filter(Boolean).join(' · ');
+    return { ...base, model, simulated: false, readOnly: true };
+  }
+
+  async getState() {
+    const v = this.live();
+    if (!v) return { ...this.state };
+    return {
+      online: true,
+      live: true,
+      checkedAt: v.checkedAt,
+      power: true,
+      activity: v.activity,
+      battery: v.battery,
+      filterCleanDue: v.filterCleanDue,
+      lastUsedMinutes: v.lastUsedMinutes,
+    };
+  }
+
   /** 模擬裝置回報使用狀態（測試與未來的真實驅動事件用） */
   setInUse(inUse) {
     this.state.activity = inUse ? 'inUse' : 'charging';

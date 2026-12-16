@@ -102,6 +102,17 @@ class Hub {
     return monitor;
   }
 
+  /** 接上 LG ThinQ 讀取（官方 API，唯讀）：LG 電子衣櫥與手持吸塵器改用實測值 */
+  attachThinq(monitor) {
+    for (const device of this.devices.values()) {
+      if (typeof device.attachThinqSource === 'function') {
+        device.attachThinqSource(monitor);
+        monitor.types.add(device.constructor.type);
+      }
+    }
+    return monitor;
+  }
+
   /** 接上 LocalSystemMonitor：標示 local 的電腦改用實測的電量與系統資訊 */
   attachLocalSystem(monitor) {
     for (const device of this.devices.values()) {

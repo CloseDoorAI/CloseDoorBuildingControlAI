@@ -10,6 +10,7 @@ const { BluetoothMonitor } = require('./bluetooth');
 const { LocalSystemMonitor } = require('./local-system');
 const { LanAcMonitor } = require('./panasonic-lan');
 const { PhilipsMonitor } = require('./philips-coap');
+const { ThinqMonitor } = require('./lg-thinq');
 
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 const MIME = {
@@ -142,6 +143,10 @@ if (require.main === module) {
   // Philips 清淨機：區網唯讀（CoAP 5683）
   if (process.env.PHILIPS_LAN !== '0') {
     hub.attachPhilips(new PhilipsMonitor()).start(Math.max(60000, Number(process.env.PHILIPS_INTERVAL_MS) || 60000));
+  }
+  // LG 電子衣櫥、手持吸塵器：ThinQ Connect 官方 API，唯讀（只 GET），權杖存在 .data\.cert\（DPAPI 加密）
+  if (process.env.LG_THINQ !== '0' && process.platform === 'win32') {
+    hub.attachThinq(new ThinqMonitor()).start(Math.max(60000, Number(process.env.LG_THINQ_INTERVAL_MS) || 120000));
   }
   const port = Number(process.env.PORT) || 3000;
   const host = process.env.HOST || '127.0.0.1';
