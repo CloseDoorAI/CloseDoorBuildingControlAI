@@ -3,6 +3,14 @@
 const { MockDriver, round } = require('./mock-driver');
 const { CommandError } = require('../base');
 
+/** 實測資訊卡顯示的欄位（UPnP 描述檔＋設定檔的 MAC，皆不需登入） */
+const INFO_FIELDS = [
+  { key: 'modelName', label: '型號' },
+  { key: 'serialNumber', label: '序號' },
+  { key: 'macAddress', label: 'MAC 位址' },
+  { key: 'modelDescription', label: '說明', wide: true },
+];
+
 /** WiFi 分享器（模擬） */
 class MockWifiRouter extends MockDriver {
   static get type() {
@@ -54,7 +62,15 @@ class MockWifiRouter extends MockDriver {
 
   describe() {
     const base = super.describe();
-    return this.live() ? { ...base, simulated: false, readOnly: true } : base;
+    if (!this.live()) return base;
+    // 實測時是「資訊卡」：只顯示裝置公開、真的讀得到的資訊；需要登入才有的欄位與控制項不顯示（使用者要求）
+    return {
+      ...base,
+      simulated: false,
+      readOnly: true,
+      status: INFO_FIELDS,
+      controls: [],
+    };
   }
 
   async applyCommand(key, value) {
@@ -99,6 +115,7 @@ class MockWifiRouter extends MockDriver {
         internet: null, clients: null, downloadMbps: null, uptimeHours: null,
         wifi: null, guestWifi: null,
         modelName: v.modelName, serialNumber: v.serialNumber, modelDescription: v.modelDescription,
+        macAddress: this.mac ? this.mac.toUpperCase() : null,
       };
     }
     const { rebootRemaining, ...rest } = this.state;
