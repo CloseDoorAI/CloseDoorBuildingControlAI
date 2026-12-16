@@ -89,7 +89,8 @@
     {
       "id": "home-router",
       "name": "無線分享器",
-      "brand": "Zyxel（待確認）",
+      "brand": "Zyxel",
+      "model": "WX3400-T0 · 序號 S64DD68865BF5",
       "room": "書房",
       "driver": "mock:wifi-router",
       "address": "192.168.1.110",
