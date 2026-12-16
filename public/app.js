@@ -164,7 +164,8 @@ function buildCard(device) {
   }, '✎');
   refs.catTag = el('span', { class: 'cat-tag' });
   refs.simTag = el('span', { class: 'sim-tag', hidden: true }, '模擬資料');
-  refs.sub = el('p', { class: 'meta' }, refs.brand, refs.roomBtn, refs.catTag, refs.simTag);
+  refs.roTag = el('span', { class: 'ro-tag', hidden: true, title: '狀態是實測，但目前尚未開放從面板控制' }, '實測・僅讀取');
+  refs.sub = el('p', { class: 'meta' }, refs.brand, refs.roomBtn, refs.catTag, refs.simTag, refs.roTag);
   refs.net = el('p', { class: 'net' });
 
   const card = el('article', { class: 'card', 'data-id': device.id },
@@ -201,6 +202,8 @@ function updateCard(device) {
   const sim = device.simulated === true;
   card.classList.toggle('is-sim', sim);
   refs.simTag.hidden = !sim;
+  const readOnly = device.readOnly === true;
+  refs.roTag.hidden = !readOnly;
   card.hidden = (currentRoom !== ALL && device.room !== currentRoom)
     || (currentCategory !== ALL && device.categoryLabel !== currentCategory);
   refs.dot.classList.toggle('on', isOn && online);
@@ -217,7 +220,7 @@ function updateCard(device) {
 
   const busy = s.rebooting === true || s.waking === true;
   for (const [key, input] of Object.entries(refs.inputs)) {
-    const disabled = sim || !online || busy || (key !== 'power' && hasPower && !s.power);
+    const disabled = sim || readOnly || !online || busy || (key !== 'power' && hasPower && !s.power);
     input.disabled = disabled;
     if (document.activeElement === input && input.type === 'range') continue; // 拖曳中不覆蓋
     if (input.tagName === 'SELECT') syncOptions(input, device.controls.find((c) => c.key === key));
@@ -226,7 +229,7 @@ function updateCard(device) {
     if (refs.outputs[key]) refs.outputs[key](s[key]);
   }
   for (const btn of Object.values(refs.actions)) {
-    btn.disabled = sim || !online || busy || (hasPower && !s.power);
+    btn.disabled = sim || readOnly || !online || busy || (hasPower && !s.power);
   }
 }
 

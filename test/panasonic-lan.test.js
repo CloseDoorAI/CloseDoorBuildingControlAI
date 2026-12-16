@@ -81,7 +81,9 @@ test('LanAcMonitor：逐台讀取、失敗保留上一次結果，且 hub 的冷
   assert.deepEqual(calls, ['10.0.0.5']);
   const live = await hub.getDeviceSnapshot('ac-x');
   assert.equal(live.simulated, false);
-  assert.equal(live.controls.length, 0);
+  assert.ok(live.controls.length > 0, "控制項要保留");
+  assert.equal(live.readOnly, true);
+  await assert.rejects(() => hub.command("ac-x", "power", true), /只能讀取/);
   assert.equal(live.state.roomTemp, 23);
   assert.equal(live.state.power, true);
   fail = true;

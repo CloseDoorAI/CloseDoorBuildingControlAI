@@ -1,6 +1,7 @@
 'use strict';
 
 const { MockDriver, approach, round } = require('./mock-driver');
+const { CommandError } = require('../base');
 
 /** 區網讀到的代碼 → 卡片欄位（代碼對照見 src/panasonic-lan.js） */
 const LIVE_MODE = { 0: 'cool', 1: 'dry', 2: 'fan', 3: 'auto', 4: 'heat', 5: 'cool' };
@@ -97,7 +98,13 @@ class MockPanasonicAc extends MockDriver {
     const live = this.live();
     const base = super.describe();
     if (!live) return base;
-    return { ...base, simulated: false, controls: [] };
+    // 控制項保留（版面不變），但實測階段只讀，所以標為 readOnly，前端會停用
+    return { ...base, simulated: false, readOnly: true };
+  }
+
+  async applyCommand(key, value) {
+    if (this.live()) throw new CommandError('這台冷氣目前只能讀取，尚未開放遠端控制', 409);
+    return super.applyCommand(key, value);
   }
 
   tick(seconds) {

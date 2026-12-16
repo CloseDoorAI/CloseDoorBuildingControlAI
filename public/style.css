@@ -214,3 +214,5 @@ dialog input { width: 100%; font: inherit; padding: 8px 10px; border: 1px solid 
 
 .room-add { display: flex; gap: 0.5em; margin: 0.6em 0; }
 .room-add input { flex: 1; }
+
+.ro-tag { font-size: 0.75em; padding: 0.1em 0.5em; border-radius: 0.8em; background: #e3f1e6; color: #1f6b34; }
