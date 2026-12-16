@@ -156,7 +156,8 @@ function buildCard(device) {
     onclick: () => openRoomDialog(device.id),
   });
   refs.catTag = el('span', { class: 'cat-tag' });
-  refs.sub = el('p', { class: 'meta' }, refs.brand, refs.roomBtn, refs.catTag);
+  refs.simTag = el('span', { class: 'sim-tag', hidden: true }, '模擬資料');
+  refs.sub = el('p', { class: 'meta' }, refs.brand, refs.roomBtn, refs.catTag, refs.simTag);
   refs.net = el('p', { class: 'net' });
 
   const card = el('article', { class: 'card', 'data-id': device.id },
@@ -189,6 +190,10 @@ function updateCard(device) {
 
   card.classList.toggle('is-off', !isOn);
   card.classList.toggle('is-offline', !online);
+  // 模擬裝置：整張卡片反灰、控制項全部停用，讓人一眼看出哪些不是真的
+  const sim = device.simulated === true;
+  card.classList.toggle('is-sim', sim);
+  refs.simTag.hidden = !sim;
   card.hidden = (currentRoom !== ALL && device.room !== currentRoom)
     || (currentCategory !== ALL && device.categoryLabel !== currentCategory);
   refs.dot.classList.toggle('on', isOn && online);
@@ -204,7 +209,7 @@ function updateCard(device) {
 
   const busy = s.rebooting === true || s.waking === true;
   for (const [key, input] of Object.entries(refs.inputs)) {
-    const disabled = !online || busy || (key !== 'power' && hasPower && !s.power);
+    const disabled = sim || !online || busy || (key !== 'power' && hasPower && !s.power);
     input.disabled = disabled;
     if (document.activeElement === input && input.type === 'range') continue; // 拖曳中不覆蓋
     if (input.tagName === 'SELECT') syncOptions(input, device.controls.find((c) => c.key === key));
@@ -213,7 +218,7 @@ function updateCard(device) {
     if (refs.outputs[key]) refs.outputs[key](s[key]);
   }
   for (const btn of Object.values(refs.actions)) {
-    btn.disabled = !online || busy || (hasPower && !s.power);
+    btn.disabled = sim || !online || busy || (hasPower && !s.power);
   }
 }
 
@@ -361,10 +366,10 @@ async function refresh() {
     const { devices, rooms } = await api('/api/devices');
     renderFilters(devices, rooms);
     for (const d of devices) updateCard(d);
-    const on = devices.filter((d) => (d.controls.some((c) => c.key === 'power') ? d.state.power : d.state.online !== false)).length;
+    const simCount = devices.filter((d) => d.simulated).length;
     const checked = devices.filter((d) => d.presence);
     const netOnline = checked.filter((d) => d.presence.online).length;
-    summaryEl.textContent = `${devices.length} 台裝置，${on} 台運作中`
+    summaryEl.textContent = `${devices.length} 台裝置，${simCount} 台為模擬資料（已反灰，無法操作）`
       + (checked.length ? `｜網路實測 ${netOnline}/${checked.length} 台在線` : '');
     const badge = document.getElementById('sim-badge');
     badge.hidden = !devices.some((d) => d.simulated);
