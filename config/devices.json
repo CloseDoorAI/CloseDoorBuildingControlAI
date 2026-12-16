@@ -136,8 +136,8 @@
       }
     },
     {
-      "id": "apple-laptop",
-      "name": "筆電（Apple，推測）",
+      "id": "apple-ipad",
+      "name": "iPad Pro（Apple）",
       "brand": "Apple",
       "room": "未分配",
       "address": "192.168.1.103",
@@ -145,10 +145,11 @@
       "driver": "mock:computer",
       "options": {
         "initialState": {
-          "os": "macOS（推測）",
+          "os": "iPadOS（推測）",
           "connection": "無線"
         }
-      }
+      },
+      "model": "iPad Pro"
     },
     {
       "id": "bt-ue-boom",
