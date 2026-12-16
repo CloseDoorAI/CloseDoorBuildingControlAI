@@ -124,6 +124,8 @@ function toStatus(payloadObj) {
     preFilterRemainingHours: num(get('preFilterRemaining')),
     humidity: num(get('humidity')),
     connected: raw.ConnectType === 'Online' ? true : raw.ConnectType ? false : null,
+    // 機器回報的運轉累計時間（毫秒，社群專案的欄位名稱 runtime；需在實機確認）→ 小時
+    runtimeHours: Number.isFinite(Number(raw.runtime)) && raw.runtime !== null && raw.runtime !== '' ? Math.round(Number(raw.runtime) / 3600000) : null,
   };
 }
 

@@ -18,6 +18,7 @@ class MockPhilipsPurifier extends MockDriver {
         { key: 'pm25', label: 'PM2.5', unit: 'μg/m³' },
         { key: 'airQuality', label: '空氣品質', format: 'map', map: { good: '良好', fair: '普通', poor: '不佳' } },
         { key: 'filterLife', label: '濾網壽命', unit: '%' },
+        { key: 'runtimeHours', label: '已運作時數', unit: '小時' },
       ],
       controls: [
         { key: 'power', label: '電源', type: 'toggle' },
@@ -49,7 +50,7 @@ class MockPhilipsPurifier extends MockDriver {
   }
 
   static initialState() {
-    return { power: true, mode: 'auto', fanSpeed: '2', childLock: false, pm25: 18, airQuality: 'fair', filterLife: 76 };
+    return { power: true, mode: 'auto', fanSpeed: '2', childLock: false, pm25: 18, airQuality: 'fair', filterLife: 76, runtimeHours: null };
   }
 
   /** 由 Hub 接上區網實測（CoAP 5683，唯讀）；有資料時卡片改為實測，控制項保留但停用 */
@@ -77,6 +78,7 @@ class MockPhilipsPurifier extends MockDriver {
       pm25: v.pm25,
       airQuality: v.airQuality,
       filterLife: v.filterLife,
+      runtimeHours: v.runtimeHours,
       childLock: v.childLock,
       mode: null, // 模式代碼對照尚未確認，不猜
       fanSpeed: null,

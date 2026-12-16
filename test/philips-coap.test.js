@@ -113,3 +113,8 @@ test('buildRequest：observe 可註冊（值 0）或取消（值 1）；一般 G
   const cancel = buildRequest({ code: 0x01, path: '/sys/dev/status', observe: 'cancel', messageId: 4, token: tok }).toString('hex');
   assert.match(cancel, /^42010004010261/, 'Observe 選項值 = 1（0x61 0x01）');
 });
+
+test('toStatus：運轉累計時間由毫秒換成小時，缺欄位為 null', () => {
+  assert.equal(toStatus({ state: { reported: { runtime: 7200000 * 100 } } }).runtimeHours, 200);
+  assert.equal(toStatus({ state: { reported: {} } }).runtimeHours, null);
+});
