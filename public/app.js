@@ -5,7 +5,7 @@
  * 新增裝置類型不需要修改這個檔案。
  */
 
-const ICONS = { vacuum: '🤖', styler: '👔', tv: '📺', router: '📶', purifier: '🌬️', aircon: '❄️', modem: '🐢', repeater: '📡' };
+const ICONS = { vacuum: '🤖', styler: '👔', tv: '📺', router: '📶', purifier: '🌬️', aircon: '❄️', modem: '🐢', repeater: '📡', audio: '🎵' };
 const POLL_MS = 2000;
 
 const grid = document.getElementById('grid');
@@ -47,6 +47,7 @@ function formatStatus(field, device) {
   if (v === undefined || v === null) return '—';
   if (field.format === 'map') return field.map[v] ?? v;
   if (field.format === 'bool') return v ? field.true : field.false;
+  if (field.format === 'list') return v.length ? v.join('\n') : '無';
   if (field.format === 'option') {
     const ctrl = device.controls.find((c) => c.key === field.control);
     return ctrl?.options.find((o) => o.value === v)?.label ?? v;
@@ -120,7 +121,7 @@ function buildCard(device) {
     ...device.status.map((f) => {
       const dd = el('dd');
       refs.status[f.key] = dd;
-      return el('div', {}, el('dt', {}, f.label), dd);
+      return el('div', { class: f.wide ? 'wide' : undefined }, el('dt', {}, f.label), dd);
     }));
 
   const controls = device.controls.filter((c) => c.type !== 'action');
@@ -186,6 +187,7 @@ function updateCard(device) {
     const disabled = !online || busy || (key !== 'power' && hasPower && !s.power);
     input.disabled = disabled;
     if (document.activeElement === input && input.type === 'range') continue; // 拖曳中不覆蓋
+    if (input.tagName === 'SELECT') syncOptions(input, device.controls.find((c) => c.key === key));
     if (input.type === 'checkbox') input.checked = Boolean(s[key]);
     else if (s[key] !== undefined) input.value = String(s[key]);
     if (refs.outputs[key]) refs.outputs[key](s[key]);
@@ -193,6 +195,15 @@ function updateCard(device) {
   for (const btn of Object.values(refs.actions)) {
     btn.disabled = !online || busy || (hasPower && !s.power);
   }
+}
+
+/** 選項可能隨裝置狀態變動（例如藍牙喇叭連線後多一個輸出），有變才重建 */
+function syncOptions(select, ctrl) {
+  if (!ctrl) return;
+  const sig = ctrl.options.map((o) => `${o.value}=${o.label}`).join('|');
+  if (select.dataset.sig === sig) return;
+  select.dataset.sig = sig;
+  select.replaceChildren(...ctrl.options.map((o) => el('option', { value: o.value }, o.label)));
 }
 
 function renderFilters(devices) {

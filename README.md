@@ -7,7 +7,7 @@
 
 ## 快速開始
 
-需要 Node.js 18 以上，不需要安裝任何套件。
+需要 Node.js 18 以上（使用電腦上既有的 Node.js 即可），不需要 `npm install`，也不依賴任何第三方套件。
 
 ```bash
 npm start          # 啟動於 http://127.0.0.1:3000
@@ -32,6 +32,7 @@ npm test           # 執行測試
 | 無線分享器 | 品牌待確認 | 網路、連線裝置數、下載速度、運作時間 | WiFi、訪客網路、重新啟動 |
 | 光世代數據機（小烏龜） | 中華電信 | 網際網路、光纖訊號、方案、運作時間 | 重新啟動 |
 | WiFi 中繼器 | ASUS | 上游連線、上游訊號、連線頻段、連線裝置數 | WiFi、指示燈、重新啟動 |
+| 電腦音樂與藍牙 | 執行面板的電腦 | 目前播放裝置、藍牙裝置清單（只顯示，不控制） | 音樂輸出到哪個裝置（內建喇叭或已連線的藍牙音訊裝置）、音量 |
 | 空氣清淨機 | Philips | PM2.5、空氣品質、濾網壽命 | 電源、模式、風速、兒童鎖 |
 | 客廳冷氣 | Panasonic | 室內溫度／濕度、室外溫度 | 電源、運轉模式、設定溫度、風量、nanoe™ X |
 
@@ -42,7 +43,7 @@ npm test           # 執行測試
 ```
 config/devices.json   每台裝置用哪個驅動、名稱、房間
 src/drivers/base.js   DeviceDriver 共同介面＋依 schema 驗證指令
-src/drivers/mock/     八種模擬驅動
+src/drivers/mock/     九種模擬驅動
 src/drivers/index.js  驅動名稱 → 類別的目錄
 src/hub.js            建立裝置、查詢、下指令、推進模擬時間
 src/server.js         HTTP API 與靜態網頁
@@ -78,6 +79,7 @@ public/               前端（依 schema 自動產生卡片）
 | 無線分享器 | 區網掃描發現 Zyxel 與 D-Link 裝置，可能是其中之一。依品牌而定：ASUS（路由器 API／Home Assistant AsusRouter）、TP-Link Deco（雲端 API）、Mesh 系統等；通用方式有 SNMP、UPnP 讀取流量 | **請告訴我分享器品牌與型號**；重新啟動等寫入操作多需管理者帳密 |
 
 | ASUS WiFi 中繼器 | ASUS 路由器韌體（ASUSWRT）有區網網頁管理介面，社群 Python 套件 `asusrouter` 與 Home Assistant 的 [AsusRouter 整合](https://github.com/Vaskivskyi/ha-asusrouter) 用同一套本地 HTTP 介面讀狀態、重新啟動、開關 LED／WiFi | 型號；中繼（repeater）模式下可用的功能是否比路由器模式少；區網掃描沒看到 ASUS 製造商代碼，需確認它的 IP |
+| 電腦音樂與藍牙（Windows） | 面板需在這台電腦上執行。**列出藍牙裝置**可用 Windows 內建的 PowerShell（如 `Get-PnpDevice -Class Bluetooth`），不需安裝任何東西；**切換預設播放裝置**Windows 沒有內建指令，常見做法是 PowerShell 模組 AudioDeviceCmdlets 或 NirSoft SoundVolumeView 這類小工具 | 切換輸出需要額外工具，**安裝前會先徵求你同意**；藍牙音訊裝置需先在 Windows 配對；部分 App（如 Spotify）可各自指定輸出，不一定跟隨系統預設 |
 | 中華電信數據機（小烏龜） | 區網掃描在 192.168.1.1 發現 Askey（亞旭）裝置，與中華電信常見的光世代閘道器廠牌相符。可能透過網頁管理介面（預設 192.168.1.1）讀取連線狀態；部分機型支援 TR-064／UPnP IGD 查詢連線與流量 | 機型；管理介面帳密是否由中華電信鎖定；重新啟動是否允許用戶操作（**風險較高，建議先只做唯讀狀態**） |
 
 建議的整合順序：Philips（本地協定、風險低）→ ASUS 中繼器（本地 API）→ LG ThinQ（官方 API）→ Panasonic → BenQ → 分享器。

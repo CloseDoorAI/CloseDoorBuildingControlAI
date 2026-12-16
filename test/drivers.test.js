@@ -23,7 +23,7 @@ test('每個模擬驅動都有合法的 schema 與初始狀態', async () => {
       if (c.type === 'select') assert.ok(c.options.some((o) => o.value === state[c.key]), `${name}.${c.key} 初始值不在選項中`);
     }
   }
-  assert.deepEqual([...types].sort(), ['aircon', 'modem', 'purifier', 'repeater', 'router', 'styler', 'tv', 'vacuum']);
+  assert.deepEqual([...types].sort(), ['aircon', 'audio', 'modem', 'purifier', 'repeater', 'router', 'styler', 'tv', 'vacuum']);
 });
 
 test('基底類別依 schema 驗證指令', async () => {
@@ -155,4 +155,20 @@ test('ASUS 中繼器：關閉 WiFi 後無連線裝置，重新啟動後恢復上
   s = await r.getState();
   assert.equal(s.uplink, true);
   assert.equal(s.rebooting, false);
+});
+
+test('電腦音訊：只能選已連線的藍牙音訊裝置，斷線時退回內建喇叭', async () => {
+  const a = make('mock:pc-audio');
+  const opts = () => a.describe().controls.find((c) => c.key === 'output').options.map((o) => o.value);
+  assert.deepEqual(opts(), ['builtin', 'bt-headphones', 'bt-speaker']);
+  await assert.rejects(a.execute('output', 'bt-mouse'), /不接受/, '滑鼠不是音訊裝置');
+  await assert.rejects(a.execute('output', 'bt-phone'), /不接受/, '未連線的裝置不能選');
+  let s = await a.execute('output', 'bt-speaker');
+  assert.equal(s.outputName, '客廳藍牙喇叭');
+  a.setBluetoothConnected('bt-speaker', false);
+  s = await a.getState();
+  assert.equal(s.output, 'builtin');
+  assert.ok(!opts().includes('bt-speaker'));
+  assert.ok(s.bluetoothSummary.some((x) => x.includes('客廳藍牙喇叭（未連線）')));
+  assert.equal(s.bluetooth.length, 4, '藍牙清單包含未連線與非音訊裝置');
 });

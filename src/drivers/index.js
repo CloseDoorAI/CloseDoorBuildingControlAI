@@ -14,6 +14,7 @@ const drivers = {
   'mock:panasonic-ac': require('./mock/panasonic-ac'),
   'mock:cht-modem': require('./mock/cht-modem'),
   'mock:asus-repeater': require('./mock/asus-repeater'),
+  'mock:pc-audio': require('./mock/pc-audio'),
 };
 
 function registerDriver(name, DriverClass) {

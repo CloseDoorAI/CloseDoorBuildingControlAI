@@ -55,6 +55,13 @@
       "brand": "ASUS",
       "room": "走廊",
       "driver": "mock:asus-repeater"
+    },
+    {
+      "id": "pc-audio",
+      "name": "電腦音樂與藍牙",
+      "brand": "本機電腦",
+      "room": "書房",
+      "driver": "mock:pc-audio"
     }
   ]
 }

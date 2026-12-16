@@ -24,11 +24,11 @@ const post = (id, body) => fetch(`${base}/api/devices/${id}/commands`, {
   body: typeof body === 'string' ? body : JSON.stringify(body),
 });
 
-test('GET /api/devices 列出八台裝置', async () => {
+test('GET /api/devices 列出九台裝置', async () => {
   const res = await fetch(`${base}/api/devices`);
   assert.equal(res.status, 200);
   const { devices } = await res.json();
-  assert.equal(devices.length, 8);
+  assert.equal(devices.length, 9);
   const brands = devices.map((d) => d.brand);
   for (const b of ['LG', 'BenQ', 'Philips', 'Panasonic', '中華電信', 'ASUS']) assert.ok(brands.includes(b));
   for (const d of devices) {
