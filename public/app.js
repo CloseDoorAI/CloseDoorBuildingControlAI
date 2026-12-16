@@ -5,15 +5,23 @@
  * 新增裝置類型不需要修改這個檔案。
  */
 
-const ICONS = { vacuum: '🤖', styler: '👔', tv: '📺', router: '📶', purifier: '🌬️', aircon: '❄️', modem: '🐢', repeater: '📡', audio: '🎵' };
+const BT_ICONS = { speaker: '🔊', keyboard: '⌨️', mouse: '🖱️' };
+const ICONS = { computer: '💻', vacuum: '🧹', styler: '👔', tv: '📺', router: '📶', purifier: '🌬️', aircon: '❄️', modem: '🐢', repeater: '📡', audio: '🎵' };
 const POLL_MS = 2000;
 
 const grid = document.getElementById('grid');
-const filtersEl = document.getElementById('filters');
+const roomFiltersEl = document.getElementById('room-filters');
+const categoryFiltersEl = document.getElementById('category-filters');
+const roomDialog = document.getElementById('room-dialog');
+const roomsDialog = document.getElementById('rooms-dialog');
 const summaryEl = document.getElementById('summary');
 const toastEl = document.getElementById('toast');
 const cards = new Map(); // id -> { el, device, refs }
-let currentRoom = '全部';
+const ALL = '全部';
+let currentRoom = ALL;
+let currentCategory = ALL;
+let knownRooms = [];
+let editingDeviceId = null;
 let toastTimer;
 
 function el(tag, attrs = {}, ...children) {
@@ -142,12 +150,19 @@ function buildCard(device) {
 
   refs.dot = el('span', { class: 'dot', title: '' });
   refs.error = el('p', { class: 'err', hidden: true });
-  refs.sub = el('p');
+  refs.brand = el('span');
+  refs.roomBtn = el('button', {
+    type: 'button', class: 'room-btn', title: '變更地點',
+    onclick: () => openRoomDialog(device.id),
+  });
+  refs.catTag = el('span', { class: 'cat-tag' });
+  refs.sub = el('p', { class: 'meta' }, refs.brand, refs.roomBtn, refs.catTag);
+  refs.net = el('p', { class: 'net' });
 
   const card = el('article', { class: 'card', 'data-id': device.id },
     el('div', { class: 'card-head' },
-      el('div', { class: 'icon', 'aria-hidden': 'true' }, ICONS[device.type] || '🔌'),
-      el('div', { class: 'title' }, el('h2', {}, device.name), refs.sub),
+      el('div', { class: 'icon', 'aria-hidden': 'true' }, (device.type === 'bluetooth' ? BT_ICONS[device.kind] : ICONS[device.type]) || '🔌'),
+      el('div', { class: 'title' }, el('h2', {}, device.name), refs.sub, refs.net),
       refs.dot),
     statusList,
     el('div', { class: 'controls' }, ...controls.map((c) => buildControl(device, c, refs))),
@@ -168,21 +183,26 @@ function updateCard(device) {
   const { refs, el: card } = entry;
   const s = device.state;
   const hasPower = device.controls.some((c) => c.key === 'power');
+  // 電腦這類裝置：online 是它本身的狀態，reachable 才代表驅動能不能操作它
+  const online = s.reachable !== undefined ? s.reachable !== false : s.online !== false;
   const isOn = hasPower ? Boolean(s.power) : s.online !== false;
-  const online = s.online !== false;
 
   card.classList.toggle('is-off', !isOn);
   card.classList.toggle('is-offline', !online);
-  card.hidden = currentRoom !== '全部' && device.room !== currentRoom;
+  card.hidden = (currentRoom !== ALL && device.room !== currentRoom)
+    || (currentCategory !== ALL && device.categoryLabel !== currentCategory);
   refs.dot.classList.toggle('on', isOn && online);
   refs.dot.title = !online ? '離線' : isOn ? '運作中' : '關機';
-  refs.sub.textContent = [device.brand, device.room].filter(Boolean).join(' · ');
+  refs.brand.textContent = [device.brand, device.model].filter(Boolean).join(' ');
+  refs.roomBtn.textContent = `📍 ${device.room || '未分配'} ✎`;
+  refs.catTag.textContent = device.categoryLabel || '';
+  renderNet(refs.net, device);
   refs.error.hidden = !device.error;
   refs.error.textContent = device.error || '';
 
   for (const f of device.status) refs.status[f.key].textContent = formatStatus(f, device);
 
-  const busy = s.rebooting === true;
+  const busy = s.rebooting === true || s.waking === true;
   for (const [key, input] of Object.entries(refs.inputs)) {
     const disabled = !online || busy || (key !== 'power' && hasPower && !s.power);
     input.disabled = disabled;
@@ -206,27 +226,150 @@ function syncOptions(select, ctrl) {
   select.replaceChildren(...ctrl.options.map((o) => el('option', { value: o.value }, o.label)));
 }
 
-function renderFilters(devices) {
-  const rooms = ['全部', ...new Set(devices.map((d) => d.room).filter(Boolean))];
-  if (filtersEl.childElementCount === rooms.length) return;
-  filtersEl.replaceChildren(...rooms.map((room) => el('button', {
-    type: 'button', role: 'tab', 'aria-selected': String(room === currentRoom),
-    onclick: () => {
-      currentRoom = room;
-      for (const b of filtersEl.children) b.setAttribute('aria-selected', String(b.textContent === room));
-      for (const entry of cards.values()) updateCard(entry.device);
-    },
-  }, room)));
+/** 網路在線狀態：有實測結果就顯示實測，否則註明未偵測 */
+function renderNet(node, device) {
+  if (device.type === 'bluetooth') {
+    const st = device.state;
+    if (st.live) {
+      const time = new Date(st.checkedAt).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
+      node.replaceChildren('藍牙：', el('span', { class: st.connected ? 'real' : 'real down' }, st.connected ? '已連線' : '未連線'), `（實測 ${time}）`);
+    } else {
+      node.textContent = '藍牙（模擬資料）';
+    }
+    return;
+  }
+  const p = device.presence;
+  const addr = p?.ip || device.address;
+  if (p) {
+    const time = new Date(p.checkedAt).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
+    node.replaceChildren(
+      '網路：',
+      el('span', { class: p.online ? 'real' : 'real down' }, p.online ? '在線' : '離線'),
+      `（實測 ${time}）${addr ? ` · ${addr}` : ''}`,
+    );
+  } else {
+    node.textContent = addr ? `網路：${addr}（未偵測）` : '網路：未設定位址';
+  }
+}
+
+/** 篩選按鈕列：選項有變才重建 */
+function renderChips(container, values, current, onPick) {
+  const sig = values.join('|');
+  if (container.dataset.sig !== sig) {
+    container.dataset.sig = sig;
+    container.replaceChildren(...values.map((v) => el('button', {
+      type: 'button', role: 'tab', onclick: () => onPick(v),
+    }, v)));
+  }
+  for (const b of container.children) b.setAttribute('aria-selected', String(b.textContent === current));
+}
+
+function rerenderAll() {
+  for (const entry of cards.values()) updateCard(entry.device);
+}
+
+function renderFilters(devices, rooms) {
+  knownRooms = rooms;
+  if (currentRoom !== ALL && !rooms.includes(currentRoom)) currentRoom = ALL;
+  renderChips(roomFiltersEl, [ALL, ...rooms], currentRoom, (v) => {
+    currentRoom = v;
+    renderFilters(devices, rooms);
+    rerenderAll();
+  });
+  const cats = [...new Set(devices.map((d) => d.categoryLabel).filter(Boolean))];
+  renderChips(categoryFiltersEl, [ALL, ...cats], currentCategory, (v) => {
+    currentCategory = v;
+    renderFilters(devices, rooms);
+    rerenderAll();
+  });
+}
+
+/* ---- 地點編輯 ---- */
+
+function fillRoomOptions() {
+  document.getElementById('room-options').replaceChildren(...knownRooms.map((r) => el('option', { value: r })));
+}
+
+function openRoomDialog(id) {
+  const { device } = cards.get(id);
+  editingDeviceId = id;
+  document.getElementById('room-dialog-title').textContent = `變更「${device.name}」的地點`;
+  const input = document.getElementById('room-input');
+  input.value = device.room || '';
+  fillRoomOptions();
+  roomDialog.showModal();
+  input.select();
+}
+
+document.getElementById('room-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const room = document.getElementById('room-input').value;
+  try {
+    const updated = await api(`/api/devices/${encodeURIComponent(editingDeviceId)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ room }),
+    });
+    roomDialog.close();
+    updateCard(updated);
+    toast(`已將「${updated.name}」移到 ${updated.room}`);
+    refresh();
+  } catch (err) {
+    toast(err.message, true);
+  }
+});
+
+function renderRoomsList() {
+  const counts = new Map();
+  for (const { device } of cards.values()) counts.set(device.room, (counts.get(device.room) || 0) + 1);
+  document.getElementById('rooms-list').replaceChildren(...knownRooms.map((room) => {
+    const input = el('input', { value: room, maxlength: 20, 'aria-label': `${room} 的新名稱` });
+    const save = el('button', {
+      type: 'button', class: 'secondary',
+      onclick: async () => {
+        if (input.value.trim() === room) return;
+        try {
+          const res = await api('/api/rooms/rename', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ from: room, to: input.value }),
+          });
+          if (currentRoom === room) currentRoom = input.value.trim();
+          toast(`已將「${room}」改為「${input.value.trim()}」（${res.changed} 台裝置）`);
+          await refresh();
+          renderRoomsList();
+        } catch (err) {
+          toast(err.message, true);
+        }
+      },
+    }, '改名');
+    return el('li', {}, input, el('span', { class: 'count' }, `${counts.get(room) || 0} 台`), save);
+  }));
+}
+
+document.getElementById('manage-rooms').addEventListener('click', () => {
+  renderRoomsList();
+  roomsDialog.showModal();
+});
+
+for (const btn of document.querySelectorAll('dialog [data-close]')) {
+  btn.addEventListener('click', () => btn.closest('dialog').close());
 }
 
 async function refresh() {
   try {
-    const { devices } = await api('/api/devices');
-    renderFilters(devices);
+    const { devices, rooms } = await api('/api/devices');
+    renderFilters(devices, rooms);
     for (const d of devices) updateCard(d);
     const on = devices.filter((d) => (d.controls.some((c) => c.key === 'power') ? d.state.power : d.state.online !== false)).length;
-    summaryEl.textContent = `${devices.length} 台裝置，${on} 台運作中`;
-    document.getElementById('sim-badge').hidden = !devices.some((d) => d.simulated);
+    const checked = devices.filter((d) => d.presence);
+    const netOnline = checked.filter((d) => d.presence.online).length;
+    summaryEl.textContent = `${devices.length} 台裝置，${on} 台運作中`
+      + (checked.length ? `｜網路實測 ${netOnline}/${checked.length} 台在線` : '');
+    const badge = document.getElementById('sim-badge');
+    badge.hidden = !devices.some((d) => d.simulated);
+    badge.textContent = '狀態與控制為模擬資料';
+    badge.title = '冷氣溫度、PM2.5 等數值尚未接上各品牌 API；「網路」那一行的在線狀態是實測。';
   } catch (err) {
     summaryEl.textContent = `無法連線到中樞：${err.message}`;
   }

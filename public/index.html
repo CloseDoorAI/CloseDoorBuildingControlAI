@@ -16,11 +16,43 @@
   </header>
 
   <main>
-    <div class="filters" id="filters" role="tablist" aria-label="依房間篩選"></div>
+    <div class="filter-bar">
+      <span class="filter-label">地點</span>
+      <div class="filters" id="room-filters" role="tablist" aria-label="依地點篩選"></div>
+      <button type="button" class="link" id="manage-rooms">管理地點</button>
+    </div>
+    <div class="filter-bar">
+      <span class="filter-label">種類</span>
+      <div class="filters" id="category-filters" role="tablist" aria-label="依種類篩選"></div>
+    </div>
     <section class="grid" id="grid" aria-live="polite"></section>
   </main>
 
   <div class="toast" id="toast" role="status" hidden></div>
+
+  <dialog id="room-dialog">
+    <form method="dialog" id="room-form">
+      <h3 id="room-dialog-title">變更地點</h3>
+      <label for="room-input">地點（可選既有地點或輸入新的）</label>
+      <input id="room-input" list="room-options" maxlength="20" required autocomplete="off">
+      <datalist id="room-options"></datalist>
+      <div class="dialog-actions">
+        <button type="button" value="cancel" class="secondary" data-close>取消</button>
+        <button type="submit" class="primary">儲存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="rooms-dialog">
+    <form method="dialog">
+      <h3>管理地點</h3>
+      <p class="hint">改名會套用到該地點的所有裝置；改成已存在的地點等於合併。</p>
+      <ul id="rooms-list" class="rooms-list"></ul>
+      <div class="dialog-actions">
+        <button type="button" class="secondary" data-close>關閉</button>
+      </div>
+    </form>
+  </dialog>
 
   <script src="/app.js"></script>
 </body>

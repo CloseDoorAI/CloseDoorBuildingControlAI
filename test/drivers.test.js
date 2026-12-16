@@ -14,7 +14,7 @@ test('每個模擬驅動都有合法的 schema 與初始狀態', async () => {
     const info = d.describe();
     assert.ok(info.type && info.type !== 'generic', `${name} 缺少 type`);
     types.add(info.type);
-    assert.equal(info.simulated, true);
+    if (name.startsWith('mock:')) assert.equal(info.simulated, true);
     const state = await d.getState();
     for (const f of info.status) assert.ok(f.key in state, `${name} 狀態缺少 ${f.key}`);
     for (const c of info.controls) {
@@ -23,7 +23,7 @@ test('每個模擬驅動都有合法的 schema 與初始狀態', async () => {
       if (c.type === 'select') assert.ok(c.options.some((o) => o.value === state[c.key]), `${name}.${c.key} 初始值不在選項中`);
     }
   }
-  assert.deepEqual([...types].sort(), ['aircon', 'audio', 'modem', 'purifier', 'repeater', 'router', 'styler', 'tv', 'vacuum']);
+  assert.deepEqual([...types].sort(), ['aircon', 'audio', 'bluetooth', 'computer', 'modem', 'purifier', 'repeater', 'router', 'styler', 'tv', 'vacuum']);
 });
 
 test('基底類別依 schema 驗證指令', async () => {
@@ -76,30 +76,19 @@ test('Philips 清淨機：開機後 PM2.5 下降，調風速會切到手動', as
   assert.ok((await p.getState()).pm25 > pm, '關機後空氣變差');
 });
 
-test('LG 掃地機器人：清掃、暫停、返回充電流程', async () => {
+test('LG 手持吸塵器：只顯示狀態，無法遠端控制', async () => {
   const v = make('mock:lg-vacuum');
-  await assert.rejects(v.execute('pause'), /沒有在清掃/);
-  assert.equal((await v.execute('start')).activity, 'cleaning');
-  v.tick(100);
-  let s = await v.getState();
-  assert.ok(s.battery < 100 && s.cleanedArea > 0);
-  assert.equal((await v.execute('pause')).activity, 'paused');
-  assert.equal((await v.execute('dock')).activity, 'returning');
-  v.tick(30);
-  s = await v.getState();
-  assert.equal(s.activity, 'charging');
-  assert.ok(!('returnRemaining' in s), '內部欄位不應外露');
+  assert.equal(v.describe().controls.length, 0);
+  await assert.rejects(v.execute('start'), /不支援/);
   v.tick(1000);
-  assert.equal((await v.getState()).activity, 'docked');
-});
-
-test('LG 掃地機器人：低電量自動回充，電量不足無法啟動', async () => {
-  const v = make('mock:lg-vacuum', { options: { initialState: { battery: 16 } } });
-  await v.execute('start');
-  v.tick(20);
-  assert.equal((await v.getState()).activity, 'returning');
-  const low = make('mock:lg-vacuum', { options: { initialState: { battery: 5 } } });
-  await assert.rejects(low.execute('start'), /電量不足/);
+  let s = await v.getState();
+  assert.equal(s.battery, 100);
+  assert.equal(s.activity, 'full');
+  v.setInUse(true);
+  v.tick(10);
+  s = await v.getState();
+  assert.equal(s.activity, 'inUse');
+  assert.equal(s.battery, 97);
 });
 
 test('LG 電子衣櫥：行程倒數與運轉中不可換行程', async () => {
@@ -160,15 +149,33 @@ test('ASUS 中繼器：關閉 WiFi 後無連線裝置，重新啟動後恢復上
 test('電腦音訊：只能選已連線的藍牙音訊裝置，斷線時退回內建喇叭', async () => {
   const a = make('mock:pc-audio');
   const opts = () => a.describe().controls.find((c) => c.key === 'output').options.map((o) => o.value);
-  assert.deepEqual(opts(), ['builtin', 'bt-headphones', 'bt-speaker']);
-  await assert.rejects(a.execute('output', 'bt-mouse'), /不接受/, '滑鼠不是音訊裝置');
-  await assert.rejects(a.execute('output', 'bt-phone'), /不接受/, '未連線的裝置不能選');
-  let s = await a.execute('output', 'bt-speaker');
-  assert.equal(s.outputName, '客廳藍牙喇叭');
-  a.setBluetoothConnected('bt-speaker', false);
+  assert.deepEqual(opts(), ['builtin', 'bt-ue-boom']);
+  await assert.rejects(a.execute('output', 'bt-mx-master'), /不接受/, '滑鼠不是音訊裝置');
+  let s = await a.execute('output', 'bt-ue-boom');
+  assert.equal(s.outputName, 'UE Boom 喇叭');
+  a.setBluetoothConnected('bt-ue-boom', false);
   s = await a.getState();
   assert.equal(s.output, 'builtin');
-  assert.ok(!opts().includes('bt-speaker'));
-  assert.ok(s.bluetoothSummary.some((x) => x.includes('客廳藍牙喇叭（未連線）')));
-  assert.equal(s.bluetooth.length, 4, '藍牙清單包含未連線與非音訊裝置');
+  assert.ok(!opts().includes('bt-ue-boom'));
+  assert.ok(s.bluetoothSummary.some((x) => x.includes('UE Boom 喇叭（未連線）')));
+  assert.equal(s.bluetooth.length, 3, '藍牙清單包含未連線與非音訊裝置');
+});
+
+test('電腦：離線時可網路喚醒，在線時拒絕', async () => {
+  const pc = make('mock:computer', { options: { initialState: { online: false } } });
+  await assert.rejects(make('mock:computer').execute('wake'), /已經在線/);
+  let s = await pc.execute('wake');
+  assert.equal(s.waking, true);
+  pc.tick(16);
+  s = await pc.getState();
+  assert.equal(s.online, true);
+});
+
+test('中華電信 MOD：頻道上下循環、關機時不能轉台', async () => {
+  const m = make('mock:cht-mod');
+  await assert.rejects(m.execute('channelUp'), (err) => err.status === 409);
+  await m.execute('power', true);
+  await m.execute('channel', 999);
+  assert.equal((await m.execute('channelUp')).channel, 1);
+  assert.equal((await m.execute('channelDown')).channel, 999);
 });

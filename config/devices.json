@@ -1,53 +1,100 @@
 {
   "devices": [
     {
-      "id": "living-ac",
-      "name": "客廳冷氣",
+      "id": "ac-1",
+      "name": "冷氣 1",
       "brand": "Panasonic",
-      "room": "客廳",
-      "driver": "mock:panasonic-ac"
+      "room": "未分配",
+      "address": "192.168.1.102",
+      "driver": "mock:panasonic-ac",
+      "mac": "e8:c7:cf:55:85:38"
+    },
+    {
+      "id": "ac-2",
+      "name": "冷氣 2",
+      "brand": "Panasonic",
+      "room": "未分配",
+      "address": "192.168.1.104",
+      "driver": "mock:panasonic-ac",
+      "mac": "e8:c7:cf:75:93:47"
+    },
+    {
+      "id": "ac-3",
+      "name": "冷氣 3",
+      "brand": "Panasonic",
+      "room": "未分配",
+      "address": "192.168.1.105",
+      "driver": "mock:panasonic-ac",
+      "mac": "e8:c7:cf:56:c9:c2"
+    },
+    {
+      "id": "ac-4",
+      "name": "冷氣 4",
+      "brand": "Panasonic",
+      "room": "未分配",
+      "address": "192.168.1.106",
+      "driver": "mock:panasonic-ac",
+      "mac": "e8:c7:cf:65:94:18"
+    },
+    {
+      "id": "ac-5",
+      "name": "冷氣 5",
+      "brand": "Panasonic",
+      "room": "未分配",
+      "address": "192.168.1.112",
+      "driver": "mock:panasonic-ac",
+      "mac": "e8:c7:cf:55:85:3b"
     },
     {
       "id": "living-purifier",
       "name": "空氣清淨機",
       "brand": "Philips",
       "room": "客廳",
-      "driver": "mock:philips-purifier"
+      "driver": "mock:philips-purifier",
+      "address": "192.168.1.113",
+      "mac": "68:79:c4:9f:e4:92"
     },
     {
       "id": "living-tv",
-      "name": "客廳電視",
-      "brand": "BenQ",
+      "name": "客廳電視（MOD）",
+      "brand": "中華電信 MOD → BenQ 電視",
       "room": "客廳",
-      "driver": "mock:benq-tv"
+      "driver": "mock:cht-mod"
     },
     {
-      "id": "robot-vacuum",
-      "name": "掃地機器人",
+      "id": "lg-vacuum",
+      "name": "手持吸塵器",
       "brand": "LG",
-      "room": "全室",
-      "driver": "mock:lg-vacuum"
+      "room": "未分配",
+      "driver": "mock:lg-vacuum",
+      "model": "LA9T-STEAM",
+      "address": "（.101 或 .109，待確認）"
     },
     {
       "id": "bedroom-styler",
       "name": "電子衣櫥",
       "brand": "LG",
       "room": "主臥",
-      "driver": "mock:lg-styler"
+      "driver": "mock:lg-styler",
+      "address": "（.101 或 .109，待確認）"
     },
     {
       "id": "home-router",
       "name": "無線分享器",
-      "brand": "品牌待確認",
+      "brand": "Zyxel（待確認）",
       "room": "書房",
-      "driver": "mock:wifi-router"
+      "driver": "mock:wifi-router",
+      "address": "192.168.1.110",
+      "mac": "64:dd:68:86:5b:f5"
     },
     {
       "id": "cht-modem",
       "name": "光世代數據機（小烏龜）",
       "brand": "中華電信",
       "room": "書房",
-      "driver": "mock:cht-modem"
+      "driver": "mock:cht-modem",
+      "address": "192.168.1.1",
+      "mac": "a4:97:33:24:3d:d0"
     },
     {
       "id": "asus-repeater",
@@ -58,10 +105,68 @@
     },
     {
       "id": "pc-audio",
-      "name": "電腦音樂與藍牙",
-      "brand": "本機電腦",
+      "name": "筆電音樂輸出",
+      "brand": "MSI 筆電",
       "room": "書房",
       "driver": "mock:pc-audio"
+    },
+    {
+      "id": "msi-laptop",
+      "name": "MSI 筆電（執行面板）",
+      "brand": "MSI PS63",
+      "room": "書房",
+      "address": "192.168.1.107",
+      "driver": "mock:computer"
+    },
+    {
+      "id": "desktop-pc",
+      "name": "桌上型電腦",
+      "brand": "待確認",
+      "room": "書房",
+      "driver": "mock:computer",
+      "options": {
+        "initialState": {
+          "online": false,
+          "connection": "待確認"
+        }
+      }
+    },
+    {
+      "id": "bt-ue-boom",
+      "name": "UE Boom 喇叭",
+      "brand": "Ultimate Ears",
+      "room": "書房",
+      "driver": "bluetooth",
+      "options": {
+        "kind": "speaker",
+        "host": "MSI 筆電",
+        "btAddress": "00:0D:44:F4:50:E0",
+        "match": "UE Boom"
+      }
+    },
+    {
+      "id": "bt-mx-master",
+      "name": "MX Master 3S 滑鼠",
+      "brand": "Logitech",
+      "room": "書房",
+      "driver": "bluetooth",
+      "options": {
+        "kind": "mouse",
+        "host": "MSI 筆電",
+        "match": "MX Master 3S"
+      }
+    },
+    {
+      "id": "bt-g913",
+      "name": "G913 鍵盤",
+      "brand": "Logitech",
+      "room": "書房",
+      "driver": "bluetooth",
+      "options": {
+        "kind": "keyboard",
+        "host": "MSI 筆電",
+        "match": "G913"
+      }
     }
   ]
 }

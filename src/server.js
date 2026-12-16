@@ -4,6 +4,9 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const { Hub } = require('./hub');
+const { SettingsStore } = require('./settings-store');
+const { PresenceMonitor } = require('./presence');
+const { BluetoothMonitor } = require('./bluetooth');
 
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 const MIME = {
@@ -61,18 +64,34 @@ function serveStatic(req, res, pathname) {
  *   GET  /api/devices                列出所有裝置（含狀態）
  *   GET  /api/devices/:id            單一裝置
  *   POST /api/devices/:id/commands   body: { "key": "power", "value": true }
+ *   PATCH /api/devices/:id           body: { "room": "客廳" }   修改地點
+ *   GET  /api/rooms                  所有地點
+ *   POST /api/rooms/rename           body: { "from": "書房", "to": "工作室" }
  */
 function createServer(hub) {
   return http.createServer(async (req, res) => {
     const { pathname } = new URL(req.url, 'http://localhost');
     try {
       if (pathname === '/api/devices' && req.method === 'GET') {
-        return sendJson(res, 200, { devices: await hub.listDevices() });
+        return sendJson(res, 200, { devices: await hub.listDevices(), rooms: hub.rooms() });
+      }
+      if (pathname === '/api/rooms' && req.method === 'GET') {
+        return sendJson(res, 200, { rooms: hub.rooms() });
+      }
+      if (pathname === '/api/rooms/rename' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        if (typeof body.from !== 'string') return sendJson(res, 400, { error: '缺少原本的地點 from' });
+        return sendJson(res, 200, hub.renameRoom(body.from, body.to));
       }
       const m = pathname.match(/^\/api\/devices\/([\w-]+)(\/commands)?$/);
       if (m) {
         const [, id, isCommand] = m;
         if (!isCommand && req.method === 'GET') return sendJson(res, 200, await hub.getDeviceSnapshot(id));
+        if (!isCommand && req.method === 'PATCH') {
+          const body = await readJsonBody(req);
+          if (!('room' in body)) return sendJson(res, 400, { error: '目前只能修改 room（地點）' });
+          return sendJson(res, 200, await hub.setRoom(id, body.room));
+        }
         if (isCommand && req.method === 'POST') {
           const body = await readJsonBody(req);
           if (typeof body.key !== 'string') return sendJson(res, 400, { error: '缺少指令 key' });
@@ -93,8 +112,15 @@ function createServer(hub) {
 
 if (require.main === module) {
   const configFile = process.env.DEVICES_CONFIG || path.join(__dirname, '..', 'config', 'devices.json');
-  const hub = Hub.fromFile(configFile);
+  const settingsFile = process.env.SETTINGS_FILE || path.join(__dirname, '..', '.data', 'device-settings.json');
+  const hub = Hub.fromFile(configFile, { settings: new SettingsStore(settingsFile) });
   hub.startSimulation();
+  if (process.env.PRESENCE !== '0') {
+    hub.attachPresence(new PresenceMonitor(hub.devices)).start(Number(process.env.PRESENCE_INTERVAL_MS) || 30000);
+  }
+  if (process.env.BLUETOOTH !== '0' && process.platform === 'win32') {
+    hub.attachBluetooth(new BluetoothMonitor()).start(Number(process.env.BLUETOOTH_INTERVAL_MS) || 60000);
+  }
   const port = Number(process.env.PORT) || 3000;
   const host = process.env.HOST || '127.0.0.1';
   createServer(hub).listen(port, host, () => {
