@@ -23,7 +23,7 @@ test('每個模擬驅動都有合法的 schema 與初始狀態', async () => {
       if (c.type === 'select') assert.ok(c.options.some((o) => o.value === state[c.key]), `${name}.${c.key} 初始值不在選項中`);
     }
   }
-  assert.deepEqual([...types].sort(), ['aircon', 'modem', 'purifier', 'router', 'styler', 'tv', 'vacuum']);
+  assert.deepEqual([...types].sort(), ['aircon', 'modem', 'purifier', 'repeater', 'router', 'styler', 'tv', 'vacuum']);
 });
 
 test('基底類別依 schema 驗證指令', async () => {
@@ -141,5 +141,18 @@ test('中華電信數據機：重新啟動約 2 分鐘後恢復連線', async ()
   m.tick(61);
   s = await m.getState();
   assert.equal(s.internet, true);
+  assert.equal(s.rebooting, false);
+});
+
+test('ASUS 中繼器：關閉 WiFi 後無連線裝置，重新啟動後恢復上游', async () => {
+  const r = make('mock:asus-repeater');
+  assert.equal((await r.execute('wifi', false)).clients, 0);
+  await r.execute('wifi', true);
+  let s = await r.execute('reboot');
+  assert.equal(s.uplink, false);
+  await assert.rejects(r.execute('led', false), /重新啟動中/);
+  r.tick(61);
+  s = await r.getState();
+  assert.equal(s.uplink, true);
   assert.equal(s.rebooting, false);
 });

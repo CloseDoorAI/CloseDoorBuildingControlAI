@@ -48,6 +48,13 @@
       "brand": "中華電信",
       "room": "書房",
       "driver": "mock:cht-modem"
+    },
+    {
+      "id": "asus-repeater",
+      "name": "WiFi 中繼器",
+      "brand": "ASUS",
+      "room": "走廊",
+      "driver": "mock:asus-repeater"
     }
   ]
 }
