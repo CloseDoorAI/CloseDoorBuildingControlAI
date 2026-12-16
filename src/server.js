@@ -7,6 +7,7 @@ const { Hub } = require('./hub');
 const { SettingsStore } = require('./settings-store');
 const { PresenceMonitor } = require('./presence');
 const { BluetoothMonitor } = require('./bluetooth');
+const { LocalSystemMonitor } = require('./local-system');
 
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 const MIME = {
@@ -117,6 +118,9 @@ if (require.main === module) {
   hub.startSimulation();
   if (process.env.PRESENCE !== '0') {
     hub.attachPresence(new PresenceMonitor(hub.devices)).start(Number(process.env.PRESENCE_INTERVAL_MS) || 30000);
+  }
+  if (process.env.LOCAL_SYSTEM !== '0' && process.platform === 'win32') {
+    hub.attachLocalSystem(new LocalSystemMonitor()).start(Number(process.env.LOCAL_SYSTEM_INTERVAL_MS) || 60000);
   }
   if (process.env.BLUETOOTH !== '0' && process.platform === 'win32') {
     hub.attachBluetooth(new BluetoothMonitor()).start(Number(process.env.BLUETOOTH_INTERVAL_MS) || 60000);

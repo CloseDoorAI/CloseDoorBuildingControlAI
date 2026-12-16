@@ -65,6 +65,16 @@ class Hub {
     return monitor;
   }
 
+  /** 接上 LocalSystemMonitor：標示 local 的電腦改用實測的電量與系統資訊 */
+  attachLocalSystem(monitor) {
+    for (const device of this.devices.values()) {
+      if (device.options.local === true && typeof device.attachLocalSource === 'function') {
+        device.attachLocalSource(monitor);
+      }
+    }
+    return monitor;
+  }
+
   /** 目前用到的所有地點，依裝置設定順序 */
   rooms() {
     return [...new Set([...this.devices.values()].map((d) => d.room).filter(Boolean))];

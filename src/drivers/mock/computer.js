@@ -3,7 +3,11 @@
 const { MockDriver } = require('./mock-driver');
 const { CommandError } = require('../base');
 
-/** 電腦／筆電（模擬）：顯示是否在線，離線時可用網路喚醒 */
+/**
+ * 電腦（執行面板的這台，或區網上的其他電腦）。
+ * - 若 options.local 為 true 且有 LocalSystemMonitor，電量、充電、系統、CPU、開機時間都是實測值。
+ * - 「網路喚醒」目前仍是模擬（尚未送出真的喚醒封包），所以按鈕維持停用。
+ */
 class MockComputer extends MockDriver {
   static get type() {
     return 'computer';
@@ -13,8 +17,11 @@ class MockComputer extends MockDriver {
     return {
       status: [
         { key: 'online', label: '狀態', format: 'bool', true: '在線', false: '離線' },
+        { key: 'battery', label: '電量', unit: '%' },
+        { key: 'charging', label: '充電', format: 'bool', true: '充電中', false: '使用電池' },
+        { key: 'cpuPercent', label: 'CPU', unit: '%' },
+        { key: 'uptimeHours', label: '開機', unit: '小時' },
         { key: 'os', label: '系統' },
-        { key: 'connection', label: '連線方式' },
       ],
       controls: [
         { key: 'wake', label: '網路喚醒', type: 'action' },
@@ -23,7 +30,24 @@ class MockComputer extends MockDriver {
   }
 
   static initialState() {
-    return { power: true, online: true, os: 'Windows', connection: '有線' };
+    return { power: true, online: true, os: 'Windows', connection: '有線', battery: null, charging: null, cpuPercent: null, uptimeHours: null };
+  }
+
+  get useLocal() {
+    return this.options.local === true;
+  }
+
+  attachLocalSource(monitor) {
+    this.localSource = monitor;
+  }
+
+  live() {
+    if (!this.useLocal || !this.localSource) return null;
+    return this.localSource.get();
+  }
+
+  describe() {
+    return { ...super.describe(), simulated: !this.live() };
   }
 
   async applyCommand(key) {
@@ -45,8 +69,23 @@ class MockComputer extends MockDriver {
 
   async getState() {
     const { wakeRemaining, ...rest } = this.state;
-    // 離線不代表驅動故障，所以 online 只作為狀態顯示；卡片控制仍可用（才能喚醒）
-    return { ...rest, reachable: true, waking: wakeRemaining > 0 };
+    const live = this.live();
+    if (live) {
+      return {
+        ...rest,
+        online: true,
+        os: live.os || rest.os,
+        battery: live.hasBattery ? live.battery : null,
+        charging: live.hasBattery ? live.charging : null,
+        cpuPercent: live.cpuPercent,
+        uptimeHours: live.uptimeHours,
+        reachable: true,
+        waking: wakeRemaining > 0,
+        live: true,
+        checkedAt: live.checkedAt,
+      };
+    }
+    return { ...rest, reachable: true, waking: wakeRemaining > 0, live: false };
   }
 }
 

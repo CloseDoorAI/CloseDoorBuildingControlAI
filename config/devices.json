@@ -123,6 +123,7 @@
       "driver": "mock:computer",
       "mac": "00:e0:4c:8d:32:f0",
       "options": {
+        "local": true,
         "initialState": {
           "os": "Windows 11",
           "connection": "有線（USB 網卡）"
