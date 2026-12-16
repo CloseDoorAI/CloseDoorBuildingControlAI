@@ -12,9 +12,7 @@ const SCRIPT = [
   '[Console]::OutputEncoding = [Text.Encoding]::UTF8',
   '$b = Get-CimInstance Win32_Battery | Select-Object -First 1',
   '$os = Get-CimInstance Win32_OperatingSystem',
-  // Win32_Processor.LoadPercentage 只是不準的快照（常常 0）；改取 3 次「總處理器使用率」的平均
-  '$samples = @(1..3 | ForEach-Object { $p = Get-CimInstance Win32_PerfFormattedData_PerfOS_Processor -Filter "Name=\'_Total\'"; if ($p) { [double]$p.PercentProcessorTime }; Start-Sleep -Milliseconds 400 })',
-  '$cpu = if ($samples.Count) { $samples | Measure-Object -Average } else { Get-CimInstance Win32_Processor | Measure-Object -Property LoadPercentage -Average }',
+  '$cpu = Get-CimInstance Win32_Processor | Measure-Object -Property LoadPercentage -Average',
   '[pscustomobject]@{',
   '  battery = if ($b) { $b.EstimatedChargeRemaining } else { $null }',
   '  batteryStatus = if ($b) { $b.BatteryStatus } else { $null }',
