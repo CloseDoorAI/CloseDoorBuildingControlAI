@@ -141,3 +141,20 @@ test('沒接 LG 時，衣櫥仍是原本的模擬（行為不變）', async () =
   await hub.command('st', 'power', true);
   assert.equal((await hub.getDeviceSnapshot('st')).state.power, true);
 });
+
+test('衣櫥：階段對照、總時間、預約、警示；未知階段不當成運轉中', () => {
+  const f = (state, extra = {}) => lg.stylerFromState({ runState: { currentState: state }, ...extra });
+  assert.equal(f('COMPLETE').phase, 'done');
+  assert.equal(f('END_COOLING').phase, 'done');
+  assert.equal(f('RESERVED').phase, 'idle');
+  assert.equal(f('FOTA').phase, 'idle');
+  assert.equal(f('PREHEAT').phase, 'running');
+  assert.equal(f('SOMETHING_NEW').phase, 'idle');
+  assert.equal(f('STEAM').stageText, '蒸氣');
+  const r = f('RUNNING', { timer: { totalHour: 1, totalMinute: 45, relativeHourToStop: 0, relativeMinuteToStop: 0 }, error: ['NEED_WATER_REPLENISHMENT', 'WEIRD'] });
+  assert.equal(r.totalMinutes, 105);
+  assert.equal(r.reservedText, '無預約');
+  assert.equal(r.alert, '需加水、WEIRD');
+  assert.equal(f('RUNNING', { error: [] }).alert, '無');
+  assert.equal(f('RUNNING').alert, null);
+});

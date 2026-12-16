@@ -66,19 +66,61 @@ async function apiGet(fetchFn, cred, endpoint) {
   return body.response;
 }
 
-const STYLER_PHASE = { POWER_OFF: 'idle', INITIAL: 'idle', SLEEP: 'idle', RUNNING: 'running', STEAM_SOFTENING: 'running', DRYING: 'running', COOLING: 'running', PAUSE: 'paused', END: 'done', ERROR: 'idle' };
+const STYLER_PHASE = {
+  POWER_OFF: 'idle', INITIAL: 'idle', SLEEP: 'idle', STAY: 'idle', RESERVED: 'idle', FOTA: 'idle', DIAGNOSIS: 'idle', ERROR: 'idle',
+  RUNNING: 'running', PRESTEAM: 'running', STEAM: 'running', STEAM_SOFTENING: 'running', PREHEAT: 'running', DRYING: 'running',
+  COOLING: 'running', NIGHT_DRY: 'running', STERILIZE: 'running',
+  PAUSE: 'paused',
+  COMPLETE: 'done', RUNNING_END: 'done', END_COOLING: 'done', END: 'done',
+};
 
-/** 衣櫥狀態 → 卡片欄位（沿用既有欄位名稱） */
+/** 詳細運轉階段（LG runState.currentState）的中文名稱 */
+const STYLER_STAGE_TEXT = {
+  POWER_OFF: '關機', INITIAL: '待機', SLEEP: '待機', STAY: '待機', RESERVED: '已預約', FOTA: '韌體更新中', DIAGNOSIS: '診斷中', ERROR: '錯誤',
+  RUNNING: '運轉中', PRESTEAM: '蒸氣前置', STEAM: '蒸氣', STEAM_SOFTENING: '蒸氣柔順', PREHEAT: '預熱', DRYING: '烘乾',
+  COOLING: '冷卻', END_COOLING: '冷卻', NIGHT_DRY: '夜間乾燥', STERILIZE: '除菌', PAUSE: '暫停',
+  COMPLETE: '完成', RUNNING_END: '完成', END: '完成',
+};
+
+/** LG 回報的錯誤碼 → 中文警示（沒對到的就原樣顯示代碼，不猜） */
+const STYLER_ALERT_TEXT = {
+  NEED_WATER_REPLENISHMENT: '需加水', NEED_WATER_DRAIN: '需倒水', WATER_LEAKS_ERROR: '漏水',
+  DOOR_OPEN_ERROR: '門未關好', DOOR_CLOSE_ERROR: '門未關好',
+  STEAM_HEAT_ERROR: '蒸氣加熱錯誤', TEMPERATURE_SENSOR_ERROR: '溫度感測器錯誤', WATER_LEVEL_SENSOR_ERROR: '水位感測器錯誤',
+};
+
+function stylerAlerts(err) {
+  if (err == null) return null;
+  const codes = [];
+  const collect = (v) => {
+    if (typeof v === 'string') codes.push(v);
+    else if (Array.isArray(v)) v.forEach(collect);
+    else if (v && typeof v === 'object') Object.values(v).forEach(collect);
+  };
+  collect(err);
+  const real = codes.filter((c) => c && !/^(NO_ERROR|NONE|OFF|NORMAL)$/i.test(c));
+  return real.length ? [...new Set(real.map((c) => STYLER_ALERT_TEXT[c] || c))].join('、') : '無';
+}
+
+/** 衣櫥狀態 → 卡片欄位（沿用既有欄位名稱，另加階段、總時間、預約、警示） */
 function stylerFromState(st = {}) {
   const current = st.runState && st.runState.currentState;
   const t = st.timer || {};
   const remain = Number.isFinite(t.remainHour) || Number.isFinite(t.remainMinute)
     ? (t.remainHour || 0) * 60 + (t.remainMinute || 0) : null;
+  const total = Number.isFinite(t.totalHour) || Number.isFinite(t.totalMinute)
+    ? (t.totalHour || 0) * 60 + (t.totalMinute || 0) : null;
+  const stop = (Number.isFinite(t.relativeHourToStop) || Number.isFinite(t.relativeMinuteToStop))
+    ? (t.relativeHourToStop || 0) * 60 + (t.relativeMinuteToStop || 0) : null;
   return {
     rawState: current || null,
     power: Boolean(current) && current !== 'POWER_OFF',
-    phase: STYLER_PHASE[current] || (current ? 'running' : 'idle'),
+    phase: STYLER_PHASE[current] || 'idle',
+    stageText: current ? (STYLER_STAGE_TEXT[current] || current) : null,
     remainingMinutes: remain,
+    totalMinutes: total,
+    reservedText: stop === null ? null : stop > 0 ? `${stop} 分鐘後完成` : '無預約',
+    alert: stylerAlerts(st.error),
     doorOpen: null, // LG 未提供
     remoteControl: st.remoteControlEnable ? st.remoteControlEnable.remoteControlEnabled === true : null,
   };
@@ -161,4 +203,4 @@ class ThinqMonitor {
   }
 }
 
-module.exports = { ThinqMonitor, readCredential, buildHeaders, baseUrl, stylerFromState, vacuumFromState, LG_TYPE_FOR, API_KEY };
+module.exports = { ThinqMonitor, readCredential, buildHeaders, baseUrl, stylerFromState, vacuumFromState, STYLER_PHASE, LG_TYPE_FOR, API_KEY };
