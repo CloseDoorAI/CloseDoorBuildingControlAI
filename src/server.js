@@ -147,7 +147,7 @@ if (require.main === module) {
     hub.attachLocalSystem(new LocalSystemMonitor()).start(Number(process.env.LOCAL_SYSTEM_INTERVAL_MS) || 60000);
   }
   if (process.env.AUDIO_OUTPUT !== '0' && process.platform === 'win32') {
-    hub.attachAudio(new AudioMonitor()).start(Number(process.env.AUDIO_INTERVAL_MS) || 30000);
+    hub.attachAudio(new AudioMonitor()).start(Number(process.env.AUDIO_INTERVAL_MS) || 60000);
   }
   if (process.env.BLUETOOTH !== '0' && process.platform === 'win32') {
     hub.attachBluetooth(new BluetoothMonitor()).start(Number(process.env.BLUETOOTH_INTERVAL_MS) || 60000);
