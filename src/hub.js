@@ -101,7 +101,18 @@ class Hub {
 
   /** 目前用到的所有地點，依裝置設定順序 */
   rooms() {
-    return [...new Set([...this.devices.values()].map((d) => d.room).filter(Boolean))];
+    const saved = this.settings.data.rooms || [];
+    return [...new Set([...[...this.devices.values()].map((d) => d.room), ...saved].filter(Boolean))];
+  }
+
+  /** 新增地點（不必先指定裝置）；已存在則不重複 */
+  addRoom(value) {
+    const room = normalizeRoom(value);
+    if (!this.rooms().includes(room)) {
+      this.settings.data.rooms = [...(this.settings.data.rooms || []), room];
+      this.settings.save();
+    }
+    return { rooms: this.rooms() };
   }
 
   /** 修改單一裝置的地點（可填新地點） */
@@ -124,7 +135,10 @@ class Hub {
   renameRoom(from, to) {
     const target = normalizeRoom(to);
     const affected = [...this.devices.values()].filter((d) => d.room === from);
-    if (affected.length === 0) throw new CommandError(`找不到地點：${from}`, 404);
+    const known = this.rooms().includes(from);
+    if (!known) throw new CommandError(`找不到地點：${from}`, 404);
+    const saved = (this.settings.data.rooms || []).filter((r) => r !== from);
+    this.settings.data.rooms = [...new Set([...saved, ...(target !== from ? [target] : [])])];
     for (const device of affected) {
       device.room = target;
       this.settings.data.devices[device.id] = { ...this.settings.getDevice(device.id), room: target };

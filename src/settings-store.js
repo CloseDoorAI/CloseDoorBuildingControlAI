@@ -10,10 +10,10 @@ const path = require('node:path');
 class SettingsStore {
   constructor(file) {
     this.file = file ? path.resolve(file) : null;
-    this.data = { devices: {} };
+    this.data = { devices: {}, rooms: [] };
     if (this.file && fs.existsSync(this.file)) {
       const raw = JSON.parse(fs.readFileSync(this.file, 'utf8'));
-      this.data = { devices: {}, ...raw };
+      this.data = { devices: {}, rooms: [], ...raw };
     }
   }
 

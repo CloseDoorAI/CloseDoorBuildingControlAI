@@ -387,6 +387,25 @@ function renderRoomsList() {
   }));
 }
 
+document.getElementById('add-room').addEventListener('click', async () => {
+  const input = document.getElementById('new-room-input');
+  const name = input.value.trim();
+  if (!name) return toast('請輸入地點名稱', true);
+  try {
+    await api('/api/rooms', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name }),
+    });
+    input.value = '';
+    toast(`已新增地點「${name}」`);
+    await refresh();
+    renderRoomsList();
+  } catch (err) {
+    toast(err.message, true);
+  }
+});
+
 document.getElementById('manage-rooms').addEventListener('click', () => {
   renderRoomsList();
   roomsDialog.showModal();

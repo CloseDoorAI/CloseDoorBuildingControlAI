@@ -68,6 +68,7 @@ function serveStatic(req, res, pathname) {
  *   POST /api/devices/:id/commands   body: { "key": "power", "value": true }
  *   PATCH /api/devices/:id           body: { "room": "客廳" } 或 { "name": "冷氣 客廳" }
  *   GET  /api/rooms                  所有地點
+ *   POST /api/rooms                  body: { "name": "書房" }   新增地點
  *   POST /api/rooms/rename           body: { "from": "書房", "to": "工作室" }
  */
 function createServer(hub) {
@@ -79,6 +80,10 @@ function createServer(hub) {
       }
       if (pathname === '/api/rooms' && req.method === 'GET') {
         return sendJson(res, 200, { rooms: hub.rooms() });
+      }
+      if (pathname === '/api/rooms' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        return sendJson(res, 200, hub.addRoom(body.name));
       }
       if (pathname === '/api/rooms/rename' && req.method === 'POST') {
         const body = await readJsonBody(req);

@@ -59,6 +59,10 @@
     <form method="dialog">
       <h3>管理地點</h3>
       <p class="hint">改名會套用到該地點的所有裝置；改成已存在的地點等於合併。</p>
+      <div class="room-add">
+        <input id="new-room-input" maxlength="20" placeholder="新地點名稱，例如 書房" autocomplete="off">
+        <button type="button" id="add-room" class="primary">新增地點</button>
+      </div>
       <ul id="rooms-list" class="rooms-list"></ul>
       <div class="dialog-actions">
         <button type="button" class="secondary" data-close>關閉</button>
