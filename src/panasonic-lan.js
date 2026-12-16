@@ -24,6 +24,9 @@ const ITEMS = {
   0x02: { key: 'fan' },
   0x03: { key: 'targetTemp' },
   0x04: { key: 'roomTemp' },
+  0x08: { key: 'nanoe' },
+  0x17: { key: 'moldPrevention' },
+  0x1b: { key: 'econavi' },
   0x21: { key: 'outdoorTemp', signed: true },
   0x27: { key: 'watts' },
   0x29: { key: 'errorCode' },
@@ -34,7 +37,11 @@ const ITEMS = {
 const WRITABLE = {
   0x00: { key: 'power', min: 0, max: 1 },
   0x01: { key: 'mode', min: 0, max: 4 },
+  0x02: { key: 'fan', min: 0, max: 5 }, // 0 自動、1~5 = 20%~100%
   0x03: { key: 'targetTemp', min: 16, max: 30 },
+  0x08: { key: 'nanoe', min: 0, max: 1 },
+  0x17: { key: 'moldPrevention', min: 0, max: 1 }, // 乾燥防霉（偏好開關）
+  0x1b: { key: 'econavi', min: 0, max: 1 },
 };
 
 const MODE_LABEL = { 0: '冷氣', 1: '除濕', 2: '送風', 3: '自動', 4: '暖氣', 5: '舒適冷房' };

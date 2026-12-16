@@ -86,15 +86,19 @@ test('LanAcMonitor：逐台讀取、失敗保留上一次結果，且 hub 的冷
   const byKey = Object.fromEntries(live.controls.map((c) => [c.key, c]));
   assert.ok(!byKey.power.readOnly && !byKey.mode.readOnly && !byKey.targetTemp.readOnly);
   assert.equal(byKey.targetTemp.step, 1, '冷氣只收整數度');
-  assert.equal(byKey.fanSpeed.readOnly, true, '風量尚未確認格式，單項停用');
-  assert.equal(byKey.nanoe.readOnly, true);
+  assert.ok(!byKey.fanSpeed.readOnly, '風量已開放（實測有回報整數值）');
+  assert.equal(byKey.fanSpeed.options.length, 6, '實測風量為 自動 與 20%~100%');
+  assert.equal(byKey.nanoe.readOnly, true, '這台沒回報 nanoe，單項停用');
   const writes = [];
   monitor.writeFn = async (ip, item, value) => { writes.push([ip, item, value]); return value; };
   await hub.command('ac-x', 'mode', 'dry');
   await hub.command('ac-x', 'targetTemp', 24);
   await hub.command('ac-x', 'power', false);
   assert.deepEqual(writes, [['10.0.0.5', 0x01, 1], ['10.0.0.5', 0x03, 24], ['10.0.0.5', 0x00, 0]]);
-  await assert.rejects(() => hub.command('ac-x', 'fanSpeed', 'low'), /只能讀取/);
+  await hub.command('ac-x', 'fanSpeed', '3');
+  assert.deepEqual(writes[writes.length - 1], ['10.0.0.5', 0x02, 3]);
+  await assert.rejects(() => hub.command('ac-x', 'fanSpeed', 'low'), /不接受/);
+  await assert.rejects(() => hub.command('ac-x', 'nanoe', true), /只能讀取|控制失敗/);
   monitor.writeFn = async () => { throw new Error('讀回的值不符'); };
   await assert.rejects(() => hub.command('ac-x', 'power', true), /冷氣控制失敗/);
   assert.equal(live.state.roomTemp, 23);
@@ -108,7 +112,8 @@ test('LanAcMonitor：逐台讀取、失敗保留上一次結果，且 hub 的冷
 test('寫入框架：項目代碼 bit7 = 1、XOR 正確，只允許電源、模式、設定溫度，且限制範圍', () => {
   assert.equal(lan.buildWriteFrame(0x01, 1).toString('hex'), '060181000187'); // 實機寫入除濕所用的框架
   assert.equal(lan.buildWriteFrame(0x00, 1).toString('hex'), '060180000186'); // 開機
-  assert.throws(() => lan.buildWriteFrame(0x02, 1), /不允許/);
+  assert.equal(lan.buildWriteFrame(0x02, 3).toString('hex'), '060182000386'); // 風量 60%
+  assert.throws(() => lan.buildWriteFrame(0x0b, 1), /不允許/); // 定時等其他項目不開放
   assert.throws(() => lan.buildWriteFrame(0x37, 1), /不允許/);
   assert.throws(() => lan.buildWriteFrame(0x00, 1.5), /整數/);
 });
