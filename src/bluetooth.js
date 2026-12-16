@@ -39,7 +39,10 @@ function buildScript(matches = []) {
   '    battery = ($p | Where-Object KeyName -eq $b).Data',
   '  }',
   '})',
-  'ConvertTo-Json -InputObject $list -Compress',
+  // 無線滑鼠／鍵盤也可能是 USB 線連線（例如 Logitech G913），這種連線不在藍牙清單裡，要另外查 USB 節點
+  '$usbList = @()',
+  matches.length ? '$usbList = @(Get-PnpDevice -PresentOnly -Class USB | Where-Object { $_.Status -eq "OK" } | Where-Object { $n = $_.FriendlyName; $m | Where-Object { $n -like "*$_*" } } | ForEach-Object { [pscustomobject]@{ name = $_.FriendlyName; connected = $null; battery = $null; usb = $true } })' : '',
+  'ConvertTo-Json -InputObject @($list) + @($usbList) -Compress',
   ].join('\n');
 }
 
@@ -67,6 +70,7 @@ function parseBluetoothJson(text) {
     if (!it || typeof it.name !== 'string' || !it.name.trim()) continue;
     const name = it.name.trim();
     const prev = byName.get(name) || { name, connected: null, battery: null };
+    if (it.usb === true) prev.usb = true;
     if (typeof it.connected === 'boolean') prev.connected = prev.connected === true || it.connected;
     if (Number.isFinite(it.battery) && it.battery >= 0 && it.battery <= 100) {
       prev.battery = prev.battery === null ? it.battery : Math.max(prev.battery, it.battery);
@@ -118,8 +122,14 @@ class BluetoothMonitor {
   lookup(match) {
     if (!match || !this.available) return null;
     const m = match.toLowerCase();
-    const found = this.devices.find((d) => d.name.toLowerCase().includes(m));
-    return found ? { ...found, checkedAt: this.checkedAt } : null;
+    const found = this.devices.filter((d) => d.name.toLowerCase().includes(m));
+    if (found.length === 0) return null;
+    // 同一台裝置可能同時出現在藍牙與 USB 清單：任一種連線就算連線
+    const bt = found.some((d) => d.connected === true);
+    const usb = found.some((d) => d.usb === true);
+    const battery = found.reduce((best, d) => (d.battery === null ? best : Math.max(best ?? 0, d.battery)), null);
+    const via = usb && !bt ? 'USB 有線' : bt && usb ? '藍牙與 USB' : bt ? '藍牙' : null;
+    return { name: found[0].name, connected: bt || usb, battery, via, checkedAt: this.checkedAt };
   }
 
   start(intervalMs = 60000) {

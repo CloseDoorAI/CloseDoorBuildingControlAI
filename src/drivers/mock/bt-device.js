@@ -18,7 +18,8 @@ class MockBtDevice extends MockDriver {
   static get schema() {
     return {
       status: [
-        { key: 'connected', label: '藍牙', format: 'bool', true: '已連線', false: '未連線' },
+        { key: 'connected', label: '連線', format: 'bool', true: '已連線', false: '未連線' },
+        { key: 'via', label: '連線方式' },
         { key: 'battery', label: '電量', unit: '%' },
         { key: 'host', label: '連接到' },
       ],
@@ -27,7 +28,7 @@ class MockBtDevice extends MockDriver {
   }
 
   static initialState() {
-    return { power: true, connected: true, battery: 80 };
+    return { power: true, connected: true, battery: 80, via: null };
   }
 
   get kind() {
@@ -56,9 +57,9 @@ class MockBtDevice extends MockDriver {
     };
     if (live) {
       const connected = live.connected === true;
-      return { ...base, online: connected, connected, battery: live.battery, live: true, checkedAt: live.checkedAt };
+      return { ...base, online: connected, connected, battery: live.battery, via: live.via, live: true, checkedAt: live.checkedAt };
     }
-    return { ...base, online: this.state.connected, connected: this.state.connected, battery: this.state.battery, live: false };
+    return { ...base, online: this.state.connected, connected: this.state.connected, battery: this.state.battery, via: null, live: false };
   }
 }
 
