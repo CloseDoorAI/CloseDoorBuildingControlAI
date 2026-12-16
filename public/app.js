@@ -7,7 +7,15 @@
 
 const BT_ICONS = { speaker: '🔊', keyboard: '⌨️', mouse: '🖱️' };
 const ICONS = { computer: '💻', vacuum: '🧹', styler: '👔', tv: '📺', router: '📶', purifier: '🌬️', aircon: '❄️', modem: '🐢', repeater: '📡', audio: '🎵', camera: '📹' };
-const POLL_MS = 2000;
+const DEFAULT_POLL_SEC = 2;
+const POLL_KEY = 'homehub.pollSeconds';
+function loadPollSeconds() {
+  const n = Number(localStorage.getItem(POLL_KEY));
+  return Number.isInteger(n) && n >= 1 && n <= 600 ? n : DEFAULT_POLL_SEC;
+}
+let pollSeconds = loadPollSeconds();
+let pollTimer = null;
+let refreshing = false;
 
 const grid = document.getElementById('grid');
 const roomFiltersEl = document.getElementById('room-filters');
@@ -429,6 +437,8 @@ for (const btn of document.querySelectorAll('dialog [data-close]')) {
 }
 
 async function refresh() {
+  if (refreshing) return; // 上一輪還沒回來就不重疊；等結果齊了才一次更新卡片
+  refreshing = true;
   try {
     const { devices, rooms } = await api('/api/devices');
     renderFilters(devices, rooms);
@@ -444,8 +454,32 @@ async function refresh() {
     badge.title = '標示「尚未接上實測」的卡片不顯示數值；「網路」那一行的在線狀態是實測。';
   } catch (err) {
     summaryEl.textContent = `無法連線到中樞：${err.message}`;
+  } finally {
+    refreshing = false;
   }
 }
 
+function schedulePolling() {
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(refresh, pollSeconds * 1000);
+}
+
+const settingsDialog = document.getElementById('settings-dialog');
+const pollInput = document.getElementById('poll-input');
+document.getElementById('open-settings').addEventListener('click', () => {
+  pollInput.value = String(pollSeconds);
+  settingsDialog.showModal();
+});
+document.getElementById('settings-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const n = Number(pollInput.value);
+  if (!Number.isInteger(n) || n < 1 || n > 600) return toast('請輸入 1 到 600 的整數秒數', true);
+  pollSeconds = n;
+  localStorage.setItem(POLL_KEY, String(n));
+  schedulePolling();
+  settingsDialog.close();
+  toast(`已改成每 ${n} 秒更新一次`);
+});
+
 refresh();
-setInterval(refresh, POLL_MS);
+schedulePolling();

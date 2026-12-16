@@ -216,3 +216,7 @@ dialog input { width: 100%; font: inherit; padding: 8px 10px; border: 1px solid 
 .room-add input { flex: 1; }
 
 .ro-tag { font-size: 0.75em; padding: 0.1em 0.5em; border-radius: 0.8em; background: #e3f1e6; color: #1f6b34; }
+
+.top-actions { display: flex; align-items: center; gap: 12px; }
+#settings-dialog input { width: 100%; box-sizing: border-box; }
+#settings-dialog .hint { margin: 10px 0 0; font-size: 0.85rem; color: var(--muted); }

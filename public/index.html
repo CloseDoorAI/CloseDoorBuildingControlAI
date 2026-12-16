@@ -12,7 +12,10 @@
       <h1>家電控制中樞</h1>
       <p class="sub" id="summary">載入中…</p>
     </div>
-    <span class="badge" id="sim-badge" hidden>模擬模式</span>
+    <div class="top-actions">
+      <span class="badge" id="sim-badge" hidden>模擬模式</span>
+      <button type="button" class="secondary" id="open-settings">⚙ 設定</button>
+    </div>
   </header>
 
   <main>
@@ -29,6 +32,19 @@
   </main>
 
   <div class="toast" id="toast" role="status" hidden></div>
+
+  <dialog id="settings-dialog">
+    <form method="dialog" id="settings-form">
+      <h3>設定</h3>
+      <label for="poll-input">幾秒鐘更新一次畫面資訊（1～600 秒）</label>
+      <input id="poll-input" type="number" min="1" max="600" step="1" required>
+      <p class="hint">這是畫面向中樞取資料的頻率。冷氣、清淨機、LG 等實測來源本身另有最短讀取間隔（約 60 秒以上），調太短也不會讓它們更快變動。更新時卡片會直接換成新結果，不會先變灰。</p>
+      <div class="dialog-actions">
+        <button type="button" class="secondary" data-close>取消</button>
+        <button type="submit" class="primary">儲存</button>
+      </div>
+    </form>
+  </dialog>
 
   <dialog id="name-dialog">
     <form method="dialog" id="name-form">

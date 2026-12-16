@@ -148,8 +148,9 @@
       "mac": "34:ee:16:8c:d8:d9",
       "driver": "mock:computer",
       "options": {
+        "probed": true,
         "initialState": {
-          "os": "iPadOS（推測）",
+          "os": null,
           "deviceName": "iPad Pro 2024",
           "modelCode": "J720AP",
           "connection": "無線"

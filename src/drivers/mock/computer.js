@@ -53,7 +53,9 @@ class MockComputer extends MockDriver {
       { key: 'deviceName', label: '裝置名稱' },
       { key: 'modelCode', label: '硬體型號代碼' },
     ].filter((f) => this.state[f.key]);
-    return { ...info, status: [...info.status, ...extra], simulated: !this.live() };
+    // 有區網探測到真實識別資訊（options.probed）的電腦：不算模擬，電量等讀不到的欄位維持「—」，控制項停用
+    const probed = this.options.probed === true && !this.live();
+    return { ...info, status: [...info.status, ...extra], simulated: probed ? false : !this.live(), ...(probed ? { readOnly: true } : {}) };
   }
 
   async applyCommand(key) {
