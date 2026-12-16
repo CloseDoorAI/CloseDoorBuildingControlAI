@@ -69,7 +69,7 @@ class CliTest(unittest.TestCase):
     def test_typical_home_network(self):
         _, out = run(str(SAMPLES / "windows_arp_home.txt"), "--format", "json")
         data = {d["IP"]: d["可能家電"] for d in json.loads(out)}
-        self.assertEqual(data["192.168.1.1"], ["WiFi 機（無線路由器／分享器）"])  # Askey 數據機
+        self.assertEqual(data["192.168.1.1"], ["中華電信數據機（小烏龜）", "WiFi 機（無線路由器／分享器）"])  # Askey
         self.assertEqual(data["192.168.1.101"], ["LG 吸塵器", "LG 電子衣櫥"])
         self.assertEqual(data["192.168.1.105"], ["Panasonic 冷氣"])              # WNC 模組
         self.assertEqual(data["192.168.1.110"], ["WiFi 機（無線路由器／分享器）"])  # Zyxel

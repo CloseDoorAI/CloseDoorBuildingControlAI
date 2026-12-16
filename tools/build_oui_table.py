@@ -26,7 +26,8 @@ RULES = [
     ("espressif", r"^Espressif"),
     ("mxchip", r"MXCHIP"),
     ("wnc", r"^(Wistron Neweb|WNC Corporation)"),
-    ("router", r"^(ASKEY|TP-LINK|TP-Link|MERCUSYS|NETGEAR|D-Link|D-LINK|Zyxel|Arcadyan|Sercomm Corporation|Tenda|Ubiquiti|Synology|Asus Network)"),
+    ("isp_modem", r"^(ASKEY|Arcadyan|Sercomm Corporation)"),
+    ("router", r"^(TP-LINK|TP-Link|MERCUSYS|NETGEAR|D-Link|D-LINK|Zyxel|Tenda|Ubiquiti|Synology|Asus Network)"),
     ("asus", r"^ASUSTek"),
 ]
 

@@ -12,6 +12,7 @@ BENQ_TV = "BenQ 電視"
 WIFI_ROUTER = "WiFi 機（無線路由器／分享器）"
 PHILIPS_PURIFIER = "Philips 空氣清淨機"
 PANASONIC_AC = "Panasonic 冷氣"
+CHT_MODEM = "中華電信數據機（小烏龜）"
 
 # 廠商代號 -> (顯示用製造商名稱, 可能家電, 可信度, 備註)
 VENDORS = {
@@ -27,6 +28,8 @@ VENDORS = {
                "Philips 空氣清淨機等家電常用此模組，請用開關機比對確認"),
     "wnc": ("WNC 啟碁（Wi-Fi 模組）", [PANASONIC_AC], "低",
             "Panasonic 冷氣的 Wi-Fi 轉接器常見此模組；同廠多台時更可能是各房間的冷氣"),
+    "isp_modem": ("電信設備代工廠", [CHT_MODEM, WIFI_ROUTER], "中",
+                  "中華電信數據機（小烏龜）多由 Askey、Arcadyan、Sercomm 代工"),
     "router": ("網通設備廠", [WIFI_ROUTER], "中", ""),
     "asus": ("ASUS 華碩", [WIFI_ROUTER], "低", "華碩也生產電腦與手機，未必是路由器"),
 }
@@ -38,6 +41,7 @@ HOSTNAME_HINTS = [
     (re.compile(r"benq|android.?tv|bravia|\btv\b|電視", re.I), BENQ_TV),
     (re.compile(r"philips|purifier|airpurifier|\bac\d{4}|清淨", re.I), PHILIPS_PURIFIER),
     (re.compile(r"panasonic|aircon|\baircond|冷氣|cz-?t", re.I), PANASONIC_AC),
+    (re.compile(r"hinet|\bcht|chunghwa|中華電信|小烏龜|modem|數據機", re.I), CHT_MODEM),
     (re.compile(r"router|gateway|archer|deco|rt-|zyxel|tplink|tp-link|分享器|路由", re.I), WIFI_ROUTER),
 ]
 
@@ -114,7 +118,11 @@ def identify(entry, labels=None, gateway_ips=()):
             confidence = confidence or "低"
         notes.append(f"主機名稱「{hostname}」符合關鍵字")
 
-    if entry.ip in gateway_ips:
+    if entry.ip in gateway_ips and CHT_MODEM in candidates:
+        candidates = _merge([CHT_MODEM], candidates)
+        confidence = "高"
+        notes.append("此 IP 可能是預設閘道，家中的閘道通常就是小烏龜")
+    elif entry.ip in gateway_ips:
         already = WIFI_ROUTER in candidates
         candidates = _merge([WIFI_ROUTER], candidates)
         if already:

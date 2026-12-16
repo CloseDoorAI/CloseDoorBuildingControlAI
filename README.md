@@ -13,7 +13,8 @@
 | LG 吸塵器 | LG Electronics／LG Innotek 的 OUI，主機名稱含 `vacuum`、`CordZero` 等 |
 | LG 電子衣櫥 | 同上，主機名稱含 `styler` |
 | BenQ 電視 | BenQ／佳世達（Qisda）的 OUI |
-| WiFi 機（無線路由器／分享器） | Askey、TP-Link、ASUS、D-Link、NETGEAR、Zyxel、Arcadyan、Sercomm 等網通廠 OUI，或位址是預設閘道 |
+| 中華電信數據機（小烏龜） | Askey、Arcadyan、Sercomm 等電信設備代工廠 OUI；是預設閘道時可信度最高 |
+| WiFi 機（無線分享器） | TP-Link、ASUS、D-Link、NETGEAR、Zyxel 等網通廠 OUI，或位址是預設閘道 |
 | Philips 空氣清淨機 | Philips／Versuni 的 OUI，或 MXCHIP、Espressif 等 Wi-Fi 模組加上主機名稱 |
 | Panasonic 冷氣 | Panasonic 的 OUI、WNC 啟碁的 Wi-Fi 模組，或其他模組加上主機名稱 |
 

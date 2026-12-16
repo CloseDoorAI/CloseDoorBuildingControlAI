@@ -1,7 +1,7 @@
 import unittest
 
 from appliance_mapper.identify import (
-    BENQ_TV, LG_STYLER, LG_VACUUM, PANASONIC_AC, PHILIPS_PURIFIER, WIFI_ROUTER,
+    BENQ_TV, CHT_MODEM, LG_STYLER, LG_VACUUM, PANASONIC_AC, PHILIPS_PURIFIER, WIFI_ROUTER,
     identify, identify_all, is_random_mac,
 )
 from appliance_mapper.oui_data import OUI_TABLE
@@ -50,6 +50,20 @@ class IdentifyTest(unittest.TestCase):
         r = identify(entry("00:0A:EB:12:34:56", ip="192.168.1.1"), gateway_ips={"192.168.1.1"})
         self.assertEqual(r.candidates, [WIFI_ROUTER])
         self.assertEqual(r.confidence, "高")
+
+    def test_cht_modem_gateway(self):
+        r = identify(entry("A4:97:33:00:00:01", ip="192.168.1.1"), gateway_ips={"192.168.1.1"})
+        self.assertEqual(r.candidates, [CHT_MODEM, WIFI_ROUTER])
+        self.assertEqual(r.confidence, "高")
+
+    def test_cht_modem_not_gateway(self):
+        r = identify(entry("A4:97:33:00:00:01", ip="192.168.1.8"))
+        self.assertEqual(r.candidates, [CHT_MODEM, WIFI_ROUTER])
+        self.assertEqual(r.confidence, "中")
+
+    def test_cht_hostname_hint(self):
+        r = identify(entry("00:AA:BB:00:00:01", hostname="HiNet-Modem"))
+        self.assertEqual(r.candidates, [CHT_MODEM])
 
     def test_unknown_gateway_gets_router(self):
         r = identify(entry("00:AA:BB:00:00:01", ip="192.168.1.1"), gateway_ips={"192.168.1.1"})
