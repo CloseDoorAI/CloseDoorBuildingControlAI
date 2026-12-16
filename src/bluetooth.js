@@ -11,12 +11,27 @@ const { execFile } = require('node:child_process');
 const KEY_CONNECTED = '{83DA6326-97A6-4088-9453-A1923F573B29} 15';
 const KEY_BATTERY = '{104EA319-6EE2-4701-BD47-8DDBF425BBE5} 2';
 
-const SCRIPT = [
+/** PowerShell 單引號字串：' 要寫成 '' */
+function psQuote(text) {
+  return `'${String(text).replace(/'/g, "''")}'`;
+}
+
+/**
+ * 產生查詢腳本。讀屬性每個節點約 3 秒，所以先依名稱只挑面板用到的裝置，
+ * 不要對全部藍牙節點逐一讀取（實測 20 個節點要 64 秒，篩選後約 13 秒）。
+ */
+function buildScript(matches = []) {
+  const filter = matches.length
+    ? `$m = @(${matches.map(psQuote).join(', ')})\n`
+      + '$devs = @(Get-PnpDevice -Class Bluetooth | Where-Object { $n = $_.FriendlyName; $m | Where-Object { $n -like "*$_*" } })'
+    : '$devs = @(Get-PnpDevice -Class Bluetooth)';
+  return [
   '$ErrorActionPreference = "SilentlyContinue"',
   '[Console]::OutputEncoding = [Text.Encoding]::UTF8',
   `$c = '${KEY_CONNECTED}'`,
   `$b = '${KEY_BATTERY}'`,
-  '$list = @(Get-PnpDevice -Class Bluetooth | ForEach-Object {',
+  filter,
+  '$list = @($devs | ForEach-Object {',
   '  $p = Get-PnpDeviceProperty -InstanceId $_.InstanceId -KeyName $c, $b',
   '  [pscustomobject]@{',
   '    name = $_.FriendlyName',
@@ -25,7 +40,10 @@ const SCRIPT = [
   '  }',
   '})',
   'ConvertTo-Json -InputObject $list -Compress',
-].join('\n');
+  ].join('\n');
+}
+
+const SCRIPT = buildScript();
 
 function defaultExec(cmd, args, timeoutMs) {
   return new Promise((resolve) => {
@@ -59,7 +77,14 @@ function parseBluetoothJson(text) {
 }
 
 class BluetoothMonitor {
+  /**
+   * @param {{ matches?: string[], exec?: Function, platform?: string, timeoutMs?: number }} [opts]
+   *   matches：要查的裝置名稱（部分符合）
+   */
   constructor(opts = {}) {
+    this.matches = opts.matches || [];
+    this.timeoutMs = opts.timeoutMs || 60000;
+    this.running = false;
     this.exec = opts.exec || defaultExec;
     this.platform = opts.platform || process.platform;
     this.now = opts.now || (() => new Date());
@@ -73,11 +98,20 @@ class BluetoothMonitor {
   }
 
   async checkOnce() {
-    if (this.platform !== 'win32') return;
-    const res = await this.exec('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', SCRIPT], 20000);
-    if (!res.ok) return;
-    this.devices = parseBluetoothJson(res.stdout);
-    this.checkedAt = this.now().toISOString();
+    if (this.platform !== 'win32' || this.running) return;
+    this.running = true;
+    try {
+      const script = buildScript(this.matches);
+      const res = await this.exec('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], this.timeoutMs);
+      if (!res.ok) {
+        console.error(`藍牙偵測失敗或逾時（${this.timeoutMs / 1000} 秒），本次維持上一次結果`);
+        return;
+      }
+      this.devices = parseBluetoothJson(res.stdout);
+      this.checkedAt = this.now().toISOString();
+    } finally {
+      this.running = false;
+    }
   }
 
   /** 依名稱（不分大小寫、部分符合）找裝置 */
@@ -88,7 +122,7 @@ class BluetoothMonitor {
     return found ? { ...found, checkedAt: this.checkedAt } : null;
   }
 
-  start(intervalMs = 30000) {
+  start(intervalMs = 60000) {
     this.stop();
     const run = () => this.checkOnce().catch((err) => console.error('藍牙偵測失敗：', err.message));
     run();
@@ -102,4 +136,4 @@ class BluetoothMonitor {
   }
 }
 
-module.exports = { BluetoothMonitor, parseBluetoothJson, SCRIPT };
+module.exports = { BluetoothMonitor, parseBluetoothJson, buildScript, SCRIPT };

@@ -119,7 +119,7 @@ if (require.main === module) {
     hub.attachPresence(new PresenceMonitor(hub.devices)).start(Number(process.env.PRESENCE_INTERVAL_MS) || 30000);
   }
   if (process.env.BLUETOOTH !== '0' && process.platform === 'win32') {
-    hub.attachBluetooth(new BluetoothMonitor()).start(Number(process.env.BLUETOOTH_INTERVAL_MS) || 30000);
+    hub.attachBluetooth(new BluetoothMonitor()).start(Number(process.env.BLUETOOTH_INTERVAL_MS) || 60000);
   }
   const port = Number(process.env.PORT) || 3000;
   const host = process.env.HOST || '127.0.0.1';

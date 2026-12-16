@@ -62,3 +62,30 @@ test('藍牙卡片：有實測時用實測值，沒有時標為模擬', async ()
   assert.equal(spk.categoryLabel, '影音');
   assert.equal(spk.state.battery, null);
 });
+
+test('只查面板上有的裝置，名稱中的單引號會被跳脫，逾時有寫錯誤', async () => {
+  const hub = new Hub([
+    { id: 'kb', name: 'G913 鍵盤', driver: 'bluetooth', options: { kind: 'keyboard', match: 'G913' } },
+    { id: 'x', name: "Bob's 喇叭", driver: 'bluetooth', options: { kind: 'speaker', match: "Bob's" } },
+  ]);
+  let script = '';
+  let timeout = 0;
+  const mon = new BluetoothMonitor({
+    platform: 'win32',
+    exec: async (cmd, args, t) => { script = args.at(-1); timeout = t; return { ok: false, stdout: '' }; },
+  });
+  hub.attachBluetooth(mon);
+  assert.deepEqual(mon.matches, ['G913', "Bob's"]);
+  const errors = [];
+  const orig = console.error;
+  console.error = (msg) => errors.push(msg);
+  try {
+    await mon.checkOnce();
+  } finally {
+    console.error = orig;
+  }
+  assert.match(script, /\$m = @\('G913', 'Bob''s'\)/);
+  assert.equal(timeout, 60000);
+  assert.equal(errors.length, 1);
+  assert.equal(mon.available, false);
+});

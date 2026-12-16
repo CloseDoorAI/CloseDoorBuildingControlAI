@@ -53,9 +53,15 @@ class Hub {
 
   /** 接上 BluetoothMonitor：藍牙裝置卡片改用實測的連線與電量 */
   attachBluetooth(monitor) {
+    const matches = [];
     for (const device of this.devices.values()) {
-      if (typeof device.attachLiveSource === 'function') device.attachLiveSource(monitor);
+      if (typeof device.attachLiveSource === 'function') {
+        device.attachLiveSource(monitor);
+        matches.push(device.options.match || device.name);
+      }
     }
+    // 只查面板上有的藍牙裝置，避免逐一讀取全部藍牙節點太慢
+    if (Array.isArray(monitor.matches) && monitor.matches.length === 0) monitor.matches = matches;
     return monitor;
   }
 
