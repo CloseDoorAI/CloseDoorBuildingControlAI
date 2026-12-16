@@ -115,6 +115,7 @@ function buildControl(device, ctrl, refs) {
       });
       refs.inputs[ctrl.key] = input;
       refs.outputs[ctrl.key] = (v) => { out.textContent = `${v}${unit}`; };
+      refs.outEls[ctrl.key] = out;
       return el('div', { class: 'row range' },
         el('div', { class: 'row' }, el('label', { for: inputId }, ctrl.label), out),
         input);
@@ -125,7 +126,7 @@ function buildControl(device, ctrl, refs) {
 }
 
 function buildCard(device) {
-  const refs = { inputs: {}, outputs: {}, status: {}, actions: {} };
+  const refs = { inputs: {}, outputs: {}, outEls: {}, status: {}, actions: {} };
 
   const statusList = el('dl', { class: 'status' },
     ...device.status.map((f) => {
@@ -163,7 +164,7 @@ function buildCard(device) {
     onclick: () => openNameDialog(device.id),
   }, '✎');
   refs.catTag = el('span', { class: 'cat-tag' });
-  refs.simTag = el('span', { class: 'sim-tag', hidden: true }, '模擬資料');
+  refs.simTag = el('span', { class: 'sim-tag', hidden: true }, '尚未接上實測');
   refs.roTag = el('span', { class: 'ro-tag', hidden: true, title: '狀態是實測，但目前尚未開放從面板控制' }, '實測・僅讀取');
   refs.sub = el('p', { class: 'meta' }, refs.brand, refs.roomBtn, refs.catTag, refs.simTag, refs.roTag);
   refs.net = el('p', { class: 'net' });
@@ -218,13 +219,19 @@ function updateCard(device) {
   refs.error.hidden = !device.error;
   refs.error.textContent = device.error || '';
 
-  for (const f of device.status) refs.status[f.key].textContent = formatStatus(f, device);
+  // 尚未接上實測的裝置：不顯示任何假數字，一律「—」
+  for (const f of device.status) refs.status[f.key].textContent = sim ? '—' : formatStatus(f, device);
 
   const busy = s.rebooting === true || s.waking === true;
   for (const [key, input] of Object.entries(refs.inputs)) {
     const ctrl = device.controls.find((c) => c.key === key);
     const disabled = sim || readOnly || (ctrl && ctrl.readOnly === true) || !online || busy || (key !== 'power' && hasPower && !s.power);
     input.disabled = disabled;
+    if (sim) {
+      if (input.type === 'checkbox') input.checked = false;
+      if (refs.outEls[key]) refs.outEls[key].textContent = '—';
+      continue;
+    }
     if (document.activeElement === input && input.type === 'range') continue; // 拖曳中不覆蓋
     if (input.tagName === 'SELECT') syncOptions(input, device.controls.find((c) => c.key === key));
     if (input.type === 'checkbox') input.checked = Boolean(s[key]);
@@ -253,7 +260,7 @@ function renderNet(node, device) {
       const time = new Date(st.checkedAt).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
       node.replaceChildren('藍牙：', el('span', { class: st.connected ? 'real' : 'real down' }, st.connected ? '已連線' : '未連線'), `（實測 ${time}）`);
     } else {
-      node.textContent = '藍牙（模擬資料）';
+      node.textContent = '藍牙：尚未取得實測資料';
     }
     return;
   }
@@ -429,12 +436,12 @@ async function refresh() {
     const simCount = devices.filter((d) => d.simulated).length;
     const checked = devices.filter((d) => d.presence);
     const netOnline = checked.filter((d) => d.presence.online).length;
-    summaryEl.textContent = `${devices.length} 台裝置，${simCount} 台為模擬資料（已反灰，無法操作）`
+    summaryEl.textContent = `${devices.length} 台裝置，${simCount} 台尚未接上實測資料（只顯示「—」，無法操作）`
       + (checked.length ? `｜網路實測 ${netOnline}/${checked.length} 台在線` : '');
     const badge = document.getElementById('sim-badge');
     badge.hidden = !devices.some((d) => d.simulated);
-    badge.textContent = '狀態與控制為模擬資料';
-    badge.title = '冷氣溫度、PM2.5 等數值尚未接上各品牌 API；「網路」那一行的在線狀態是實測。';
+    badge.textContent = '部分裝置尚未接上實測';
+    badge.title = '標示「尚未接上實測」的卡片不顯示數值；「網路」那一行的在線狀態是實測。';
   } catch (err) {
     summaryEl.textContent = `無法連線到中樞：${err.message}`;
   }
