@@ -1,0 +1,15 @@
+{
+  "name": "closedoor-building-control-ai",
+  "version": "0.1.0",
+  "description": "家庭智慧電器控制中樞面板",
+  "private": true,
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "UNLICENSED"
+}

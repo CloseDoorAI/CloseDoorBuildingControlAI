@@ -1,0 +1,46 @@
+{
+  "devices": [
+    {
+      "id": "living-ac",
+      "name": "客廳冷氣",
+      "brand": "Panasonic",
+      "room": "客廳",
+      "driver": "mock:panasonic-ac"
+    },
+    {
+      "id": "living-purifier",
+      "name": "空氣清淨機",
+      "brand": "Philips",
+      "room": "客廳",
+      "driver": "mock:philips-purifier"
+    },
+    {
+      "id": "living-tv",
+      "name": "客廳電視",
+      "brand": "BenQ",
+      "room": "客廳",
+      "driver": "mock:benq-tv"
+    },
+    {
+      "id": "robot-vacuum",
+      "name": "掃地機器人",
+      "brand": "LG",
+      "room": "全室",
+      "driver": "mock:lg-vacuum"
+    },
+    {
+      "id": "bedroom-styler",
+      "name": "電子衣櫥",
+      "brand": "LG",
+      "room": "主臥",
+      "driver": "mock:lg-styler"
+    },
+    {
+      "id": "home-router",
+      "name": "WiFi 分享器",
+      "brand": "品牌待確認",
+      "room": "書房",
+      "driver": "mock:wifi-router"
+    }
+  ]
+}
