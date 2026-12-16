@@ -104,3 +104,9 @@ test('藍牙未連線但 USB 有線連線時，面板算已連線並標示連線
   assert.equal(live.via, 'USB 有線');
   assert.equal(live.battery, 100);
 });
+
+test("產生的 PowerShell 腳本：ConvertTo-Json 的 -InputObject 要用括號包住加法", () => {
+  const { buildScript } = require('../src/bluetooth');
+  const script = buildScript(['G913']);
+  assert.match(script, /ConvertTo-Json -InputObject \(@\(\$list\) \+ @\(\$usbList\)\) -Compress/);
+});

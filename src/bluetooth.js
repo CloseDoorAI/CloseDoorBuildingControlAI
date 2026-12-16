@@ -42,7 +42,7 @@ function buildScript(matches = []) {
   // 無線滑鼠／鍵盤也可能是 USB 線連線（例如 Logitech G913），這種連線不在藍牙清單裡，要另外查 USB 節點
   '$usbList = @()',
   matches.length ? '$usbList = @(Get-PnpDevice -PresentOnly -Class USB | Where-Object { $_.Status -eq "OK" } | Where-Object { $n = $_.FriendlyName; $m | Where-Object { $n -like "*$_*" } } | ForEach-Object { [pscustomobject]@{ name = $_.FriendlyName; connected = $null; battery = $null; usb = $true } })' : '',
-  'ConvertTo-Json -InputObject @($list) + @($usbList) -Compress',
+  'ConvertTo-Json -InputObject (@($list) + @($usbList)) -Compress',
   ].join('\n');
 }
 
