@@ -155,17 +155,23 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function readStatus(ip, { timeoutMs = 12000, gapMs = GAP_MS, port = PORT } = {}) {
   const values = {};
   let first = true;
+  let fails = 0;
   for (const [code, item] of Object.entries(ITEMS)) {
+    // 模組卡住時（連續逾時）就放棄這一台，免得拖慢後面的冷氣；交給 monitor 保留上一次的值
+    if (fails >= 2) throw new Error('連續逾時，模組暫時沒有回應');
     if (!first) await sleep(gapMs);
     first = false;
     try {
       const buf = await postFrame(ip, buildFrame(Number(code)), timeoutMs, port);
       const parsed = parseFrame(buf);
       values[item.key] = convert(item, parsed.unsupported ? null : parsed.value);
+      fails = 0;
     } catch {
       values[item.key] = null;
+      fails += 1;
     }
   }
+  if (Object.values(values).every((v) => v === null)) throw new Error('全部項目都讀不到');
   if (values.mode !== null && values.mode !== undefined) values.modeLabel = MODE_LABEL[values.mode] || `代碼 ${values.mode}`;
   values.on = values.power === 1;
   return values;

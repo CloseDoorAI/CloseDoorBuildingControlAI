@@ -146,3 +146,15 @@ test('writeItem：寫入後讀回確認（本機假模組）；讀回不符或�
     server.close();
   }
 });
+
+test('readStatus：連續逾時就放棄該台（不拖慢後面的冷氣）', async () => {
+  const net = require('node:net');
+  const socks = new Set();
+  const server = net.createServer((sock) => { socks.add(sock); sock.on('data', () => {}); }); // 收了不回
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const t0 = Date.now();
+  await assert.rejects(lan.readStatus('127.0.0.1', { timeoutMs: 150, gapMs: 0, port: server.address().port }), /逾時/);
+  assert.ok(Date.now() - t0 < 2000);
+  for (const k of socks) k.destroy();
+  server.close();
+});
