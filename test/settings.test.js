@@ -37,3 +37,20 @@ test('改名為既有地點等於合併；找不到地點回 404', () => {
   assert.deepEqual(hub.rooms(), ['客廳']);
   assert.throws(() => hub.renameRoom('不存在', '客廳'), (err) => err.status === 404);
 });
+
+test('裝置名稱修改會存檔並在重新啟動後保留，空白名稱會被拒絕', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hub-name-'));
+  const file = path.join(dir, 'device-settings.json');
+  try {
+    const hub = new Hub(configs, { settings: new SettingsStore(file) });
+    const updated = await hub.setName('ac', '  客廳   冷氣  ');
+    assert.equal(updated.name, '客廳 冷氣');
+    await assert.rejects(() => hub.setName('ac', '   '), /名稱不能空白/);
+    await assert.rejects(() => hub.setName('ac', 'x'.repeat(31)), /名稱最多 30 個字/);
+
+    const again = new Hub(configs, { settings: new SettingsStore(file) });
+    assert.equal((await again.getDeviceSnapshot('ac')).name, '客廳 冷氣');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

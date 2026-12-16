@@ -13,6 +13,8 @@ const grid = document.getElementById('grid');
 const roomFiltersEl = document.getElementById('room-filters');
 const categoryFiltersEl = document.getElementById('category-filters');
 const roomDialog = document.getElementById('room-dialog');
+const nameDialog = document.getElementById('name-dialog');
+const nameForm = document.getElementById('name-form');
 const roomsDialog = document.getElementById('rooms-dialog');
 const summaryEl = document.getElementById('summary');
 const toastEl = document.getElementById('toast');
@@ -155,6 +157,11 @@ function buildCard(device) {
     type: 'button', class: 'room-btn', title: '變更地點',
     onclick: () => openRoomDialog(device.id),
   });
+  refs.nameEl = el('h2', {}, device.name);
+  refs.nameBtn = el('button', {
+    type: 'button', class: 'name-btn', title: '修改名稱', 'aria-label': '修改名稱',
+    onclick: () => openNameDialog(device.id),
+  }, '✎');
   refs.catTag = el('span', { class: 'cat-tag' });
   refs.simTag = el('span', { class: 'sim-tag', hidden: true }, '模擬資料');
   refs.sub = el('p', { class: 'meta' }, refs.brand, refs.roomBtn, refs.catTag, refs.simTag);
@@ -163,7 +170,7 @@ function buildCard(device) {
   const card = el('article', { class: 'card', 'data-id': device.id },
     el('div', { class: 'card-head' },
       el('div', { class: 'icon', 'aria-hidden': 'true' }, (device.type === 'bluetooth' ? BT_ICONS[device.kind] : ICONS[device.type]) || '🔌'),
-      el('div', { class: 'title' }, el('h2', {}, device.name), refs.sub, refs.net),
+      el('div', { class: 'title' }, el('div', { class: 'name-row' }, refs.nameEl, refs.nameBtn), refs.sub, refs.net),
       refs.dot),
     statusList,
     el('div', { class: 'controls' }, ...controls.map((c) => buildControl(device, c, refs))),
@@ -199,6 +206,7 @@ function updateCard(device) {
   refs.dot.classList.toggle('on', isOn && online);
   refs.dot.title = !online ? '離線' : isOn ? '運作中' : '關機';
   refs.brand.textContent = [device.brand, device.model].filter(Boolean).join(' ');
+  refs.nameEl.textContent = device.name;
   refs.roomBtn.textContent = `📍 ${device.room || '未分配'} ✎`;
   refs.catTag.textContent = device.categoryLabel || '';
   renderNet(refs.net, device);
@@ -294,6 +302,33 @@ function renderFilters(devices, rooms) {
 function fillRoomOptions() {
   document.getElementById('room-options').replaceChildren(...knownRooms.map((r) => el('option', { value: r })));
 }
+
+function openNameDialog(id) {
+  const { device } = cards.get(id);
+  editingDeviceId = id;
+  const input = document.getElementById('name-input');
+  input.value = device.name || '';
+  nameDialog.showModal();
+  input.select();
+}
+
+nameForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const name = document.getElementById('name-input').value;
+  try {
+    const updated = await api(`/api/devices/${encodeURIComponent(editingDeviceId)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name }),
+    });
+    nameDialog.close();
+    updateCard(updated);
+    toast(`已將名稱改為「${updated.name}」`);
+    refresh();
+  } catch (err) {
+    toast(err.message, true);
+  }
+});
 
 function openRoomDialog(id) {
   const { device } = cards.get(id);

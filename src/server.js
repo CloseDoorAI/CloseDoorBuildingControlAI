@@ -65,7 +65,7 @@ function serveStatic(req, res, pathname) {
  *   GET  /api/devices                列出所有裝置（含狀態）
  *   GET  /api/devices/:id            單一裝置
  *   POST /api/devices/:id/commands   body: { "key": "power", "value": true }
- *   PATCH /api/devices/:id           body: { "room": "客廳" }   修改地點
+ *   PATCH /api/devices/:id           body: { "room": "客廳" } 或 { "name": "冷氣 客廳" }
  *   GET  /api/rooms                  所有地點
  *   POST /api/rooms/rename           body: { "from": "書房", "to": "工作室" }
  */
@@ -90,8 +90,11 @@ function createServer(hub) {
         if (!isCommand && req.method === 'GET') return sendJson(res, 200, await hub.getDeviceSnapshot(id));
         if (!isCommand && req.method === 'PATCH') {
           const body = await readJsonBody(req);
-          if (!('room' in body)) return sendJson(res, 400, { error: '目前只能修改 room（地點）' });
-          return sendJson(res, 200, await hub.setRoom(id, body.room));
+          if (!('room' in body) && !('name' in body)) return sendJson(res, 400, { error: '只能修改 room（地點）或 name（名稱）' });
+          let snapshot;
+          if ('name' in body) snapshot = await hub.setName(id, body.name);
+          if ('room' in body) snapshot = await hub.setRoom(id, body.room);
+          return sendJson(res, 200, snapshot);
         }
         if (isCommand && req.method === 'POST') {
           const body = await readJsonBody(req);

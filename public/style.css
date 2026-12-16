@@ -207,3 +207,7 @@ dialog input { width: 100%; font: inherit; padding: 8px 10px; border: 1px solid 
   font-size: 0.72rem; color: #8a5a00; background: #fff4d6;
   border: 1px solid #f3d38a; border-radius: 6px; padding: 0 6px;
 }
+
+.name-row { display: flex; align-items: center; gap: 0.4em; }
+.name-btn { border: none; background: none; cursor: pointer; opacity: 0.6; font-size: 0.9em; padding: 0 0.2em; }
+.name-btn:hover { opacity: 1; }

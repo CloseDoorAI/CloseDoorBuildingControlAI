@@ -89,7 +89,10 @@ test('修改地點與地點改名', async () => {
   assert.equal((await res.json()).room, '主臥');
   assert.equal((await patch('ac-2', { room: '' })).status, 400);
   assert.equal((await patch('ac-2', { room: 'x'.repeat(21) })).status, 400);
-  assert.equal((await patch('ac-2', { name: 'x' })).status, 400);
+  assert.equal((await patch('ac-2', { name: '   ' })).status, 400);
+  res = await patch('ac-2', { name: '  客廳  冷氣 ' });
+  assert.equal(res.status, 200);
+  assert.equal((await res.json()).name, '客廳 冷氣');
   assert.equal((await patch('nope', { room: '客廳' })).status, 404);
 
   res = await fetch(`${base}/api/rooms/rename`, {

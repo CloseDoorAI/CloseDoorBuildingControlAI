@@ -9,12 +9,22 @@ const { SettingsStore } = require('./settings-store');
 
 const MAX_ROOM_LENGTH = 20;
 
+const MAX_NAME_LENGTH = 30;
+
 function normalizeRoom(value) {
   if (typeof value !== 'string') throw new CommandError('地點必須是文字');
   const room = value.trim().replace(/\s+/g, ' ');
   if (!room) throw new CommandError('地點不能空白');
   if (room.length > MAX_ROOM_LENGTH) throw new CommandError(`地點最多 ${MAX_ROOM_LENGTH} 個字`);
   return room;
+}
+
+function normalizeName(value) {
+  if (typeof value !== 'string') throw new CommandError('名稱必須是文字');
+  const name = value.trim().replace(/\s+/g, ' ');
+  if (!name) throw new CommandError('名稱不能空白');
+  if (name.length > MAX_NAME_LENGTH) throw new CommandError(`名稱最多 ${MAX_NAME_LENGTH} 個字`);
+  return name;
 }
 
 /**
@@ -35,6 +45,7 @@ class Hub {
       const device = new DriverClass(config);
       const saved = this.settings.getDevice(config.id);
       if (saved.room) device.room = saved.room;
+      if (saved.name) device.name = saved.name;
       this.devices.set(config.id, device);
     }
     this.timer = null;
@@ -85,6 +96,14 @@ class Hub {
     const device = this.getDevice(id);
     device.room = normalizeRoom(value);
     this.settings.setDevice(id, { room: device.room });
+    return this.snapshot(device);
+  }
+
+  /** 修改裝置顯示名稱（存在使用者設定，不改 config） */
+  async setName(id, value) {
+    const device = this.getDevice(id);
+    device.name = normalizeName(value);
+    this.settings.setDevice(id, { name: device.name });
     return this.snapshot(device);
   }
 
