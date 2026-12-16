@@ -4,6 +4,7 @@ const { MockDriver, approach, round } = require('./mock-driver');
 
 /** 區網讀到的代碼 → 卡片欄位（代碼對照見 src/panasonic-lan.js） */
 const LIVE_MODE = { 0: 'cool', 1: 'dry', 2: 'fan', 3: 'auto', 4: 'heat', 5: 'cool' };
+const MODE_TEXT = { cool: '冷氣', dry: '除濕', fan: '送風', auto: '自動', heat: '暖氣' };
 const LIVE_FAN = { 0: 'auto', 1: 'low', 2: 'low', 3: 'mid', 4: 'high', 5: 'high' };
 
 function liveToState(v) {
@@ -13,6 +14,7 @@ function liveToState(v) {
     checkedAt: v.checkedAt,
     power: v.power === 1,
     mode: LIVE_MODE[v.mode] ?? null,
+    modeText: MODE_TEXT[LIVE_MODE[v.mode]] ?? '未知',
     fanSpeed: LIVE_FAN[v.fan] ?? null,
     targetTemp: v.targetTemp,
     roomTemp: v.roomTemp,
@@ -30,6 +32,9 @@ class MockPanasonicAc extends MockDriver {
   static get schema() {
     return {
       status: [
+        { key: 'power', label: '電源', format: 'bool', true: '運轉中', false: '關機' },
+        { key: 'modeText', label: '模式' },
+        { key: 'targetTemp', label: '設定溫度', unit: '°C' },
         { key: 'roomTemp', label: '室內溫度', unit: '°C' },
         { key: 'roomHumidity', label: '室內濕度', unit: '%' },
         { key: 'outdoorTemp', label: '室外溫度', unit: '°C' },
@@ -69,6 +74,7 @@ class MockPanasonicAc extends MockDriver {
     return {
       power: false,
       mode: 'cool',
+      modeText: '冷氣',
       targetTemp: 26,
       fanSpeed: 'auto',
       nanoe: true,
@@ -113,7 +119,7 @@ class MockPanasonicAc extends MockDriver {
   async getState() {
     const live = this.live();
     if (live) return liveToState(live);
-    return { ...this.state, roomTemp: round(this.state.roomTemp, 1) };
+    return { ...this.state, roomTemp: round(this.state.roomTemp, 1), modeText: MODE_TEXT[this.state.mode] ?? '未知' };
   }
 }
 
