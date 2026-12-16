@@ -91,10 +91,12 @@ function vacuumFromState(st = {}) {
   let activity = 'idle';
   if (current === 'CHARGING_COMPLETE') activity = 'full';
   else if (current === 'CHARGING') activity = 'charging';
-  else if ((job && job !== 'OFF') || current === 'RUNNING') activity = 'inUse';
+  else if ((job && job !== 'OFF') || current === 'WORKING' || current === 'RUNNING') activity = 'inUse';
   const b = st.battery || {};
   const battery = Number.isFinite(b.batteryPercent) ? b.batteryPercent : null;
-  return { rawState: current || null, power: true, activity, battery, filterCleanDue: null, lastUsedMinutes: null };
+  // 這台（HWWA9S_F2U）的 profile：battery.level 只有 HIGH／MID／LOW／WARNING 四級，沒有百分比
+  const batteryLevel = typeof b.level === 'string' ? b.level : null;
+  return { rawState: current || null, power: true, activity, battery, batteryLevel, cleanMode: job || null, filterCleanDue: null, lastUsedMinutes: null };
 }
 
 /**

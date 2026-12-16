@@ -9,6 +9,10 @@ const ACTIVITY = {
   idle: '未充電',
 };
 
+/** LG ThinQ 回報的電量等級與吸力模式（實測時才有值） */
+const BATTERY_LEVEL = { HIGH: '高', MID: '中', LOW: '低', WARNING: '電量不足' };
+const CLEAN_MODE = { OFF: '未使用', NORMAL: '一般', HIGH: '強', TURBO: '渦輪', MOP: '拖地', AUTO: '自動' };
+
 /**
  * LG 手持式無線吸塵器（模擬）。
  * 手持式吸塵器需要人拿著用，無法遠端啟動，所以只提供狀態（電量、充電、濾網），沒有控制項。
@@ -23,6 +27,8 @@ class MockLgVacuum extends MockDriver {
       status: [
         { key: 'activity', label: '狀態', format: 'map', map: ACTIVITY },
         { key: 'battery', label: '電量', unit: '%' },
+        { key: 'batteryLevel', label: '電量等級', format: 'map', map: BATTERY_LEVEL },
+        { key: 'cleanMode', label: '吸力模式', format: 'map', map: CLEAN_MODE },
         { key: 'filterCleanDue', label: '濾網', format: 'bool', true: '該清洗了', false: '正常' },
         { key: 'lastUsedMinutes', label: '上次使用', unit: '分鐘' },
       ],
@@ -31,7 +37,7 @@ class MockLgVacuum extends MockDriver {
   }
 
   static initialState() {
-    return { power: true, activity: 'charging', battery: 64, filterCleanDue: false, lastUsedMinutes: 12 };
+    return { power: true, activity: 'charging', battery: 64, batteryLevel: null, cleanMode: null, filterCleanDue: false, lastUsedMinutes: 12 };
   }
 
   /** 由 Hub 接上 LG ThinQ 實測（唯讀）；有資料時卡片改為實測 */
@@ -61,6 +67,8 @@ class MockLgVacuum extends MockDriver {
       power: true,
       activity: v.activity,
       battery: v.battery,
+      batteryLevel: v.batteryLevel,
+      cleanMode: v.cleanMode,
       filterCleanDue: v.filterCleanDue,
       lastUsedMinutes: v.lastUsedMinutes,
     };
