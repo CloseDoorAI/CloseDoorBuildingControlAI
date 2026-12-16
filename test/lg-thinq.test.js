@@ -79,6 +79,17 @@ test('狀態轉換：關機、充電中、使用中', () => {
   assert.equal(lg.vacuumFromState({ battery: { batteryPercent: 70 } }).battery, 70);
 });
 
+test('吸塵器：WORKING 算使用中；電量等級與吸力模式照 LG 回報的值', () => {
+  const v = lg.vacuumFromState({ runState: { currentState: 'WORKING' }, stickCleanerJobMode: { currentJobMode: 'TURBO' }, battery: { level: 'MID' } });
+  assert.equal(v.activity, 'inUse');
+  assert.equal(v.batteryLevel, 'MID');
+  assert.equal(v.cleanMode, 'TURBO');
+  assert.equal(v.battery, null); // 沒有百分比就不換算
+  const idle = lg.vacuumFromState({ runState: { currentState: 'CHARGING_COMPLETE' } });
+  assert.equal(idle.batteryLevel, null);
+  assert.equal(idle.cleanMode, null);
+});
+
 test('同類型有兩台時不對應（避免猜錯）；沒有權杖時不送任何請求', async () => {
   const calls = [];
   const mon = monitor(calls, { list: [LIST[0], { ...LIST[0], deviceId: 'styler-2' }, LIST[1]] });
