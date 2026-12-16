@@ -1,5 +1,7 @@
 'use strict';
 
+const { categoryOfType } = require('../categories');
+
 /**
  * 裝置驅動的共同介面。
  *
@@ -35,6 +37,7 @@ class DeviceDriver {
     this.brand = config.brand || '';
     this.model = config.model || '';
     this.room = config.room || '';
+    this.category = config.category || categoryOfType(this.constructor.type);
     this.options = config.options || {};
     this.driverName = config.driver;
   }
@@ -62,6 +65,7 @@ class DeviceDriver {
       model: this.model,
       room: this.room,
       type: this.constructor.type,
+      category: this.category,
       driver: this.driverName,
       simulated: Boolean(this.constructor.simulated),
       status: this.schema.status,

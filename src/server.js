@@ -61,18 +61,37 @@ function serveStatic(req, res, pathname) {
  *   GET  /api/devices                列出所有裝置（含狀態）
  *   GET  /api/devices/:id            單一裝置
  *   POST /api/devices/:id/commands   body: { "key": "power", "value": true }
+ *   PATCH /api/devices/:id           body: { "room": "客廳" }  把裝置移到另一個地點
+ *   GET  /api/rooms                  地點順序與設備種類
+ *   PUT  /api/rooms                  body: { "rooms": ["客廳", ...] }  新增／排序／刪除地點
+ *   POST /api/rooms/rename           body: { "from": "書房", "to": "工作室" }
  */
 function createServer(hub) {
   return http.createServer(async (req, res) => {
     const { pathname } = new URL(req.url, 'http://localhost');
     try {
       if (pathname === '/api/devices' && req.method === 'GET') {
-        return sendJson(res, 200, { devices: await hub.listDevices() });
+        return sendJson(res, 200, { devices: await hub.listDevices(), ...hub.layout() });
+      }
+      if (pathname === '/api/rooms') {
+        if (req.method === 'GET') return sendJson(res, 200, hub.layout());
+        if (req.method === 'PUT') return sendJson(res, 200, await hub.setRooms((await readJsonBody(req)).rooms));
+        return sendJson(res, 405, { error: '不支援的方法' });
+      }
+      if (pathname === '/api/rooms/rename') {
+        if (req.method !== 'POST') return sendJson(res, 405, { error: '不支援的方法' });
+        const body = await readJsonBody(req);
+        return sendJson(res, 200, await hub.renameRoom(body.from, body.to));
       }
       const m = pathname.match(/^\/api\/devices\/([\w-]+)(\/commands)?$/);
       if (m) {
         const [, id, isCommand] = m;
         if (!isCommand && req.method === 'GET') return sendJson(res, 200, await hub.getDeviceSnapshot(id));
+        if (!isCommand && req.method === 'PATCH') {
+          const body = await readJsonBody(req);
+          if (body.room === undefined) return sendJson(res, 400, { error: '缺少 room' });
+          return sendJson(res, 200, await hub.moveDevice(id, body.room));
+        }
         if (isCommand && req.method === 'POST') {
           const body = await readJsonBody(req);
           if (typeof body.key !== 'string') return sendJson(res, 400, { error: '缺少指令 key' });

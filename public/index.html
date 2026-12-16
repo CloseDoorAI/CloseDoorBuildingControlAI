@@ -16,9 +16,42 @@
   </header>
 
   <main>
-    <div class="filters" id="filters" role="tablist" aria-label="依房間篩選"></div>
+    <div class="filter-bar">
+      <div class="filter-row">
+        <span class="filter-label" id="room-label">地點</span>
+        <div class="filters" id="room-filters" role="tablist" aria-labelledby="room-label"></div>
+        <button type="button" class="link-btn" id="manage-rooms">管理地點</button>
+      </div>
+      <div class="filter-row">
+        <span class="filter-label" id="category-label">種類</span>
+        <div class="filters" id="category-filters" role="tablist" aria-labelledby="category-label"></div>
+      </div>
+    </div>
+    <p class="empty" id="empty" hidden>這個地點沒有這類設備。</p>
     <section class="grid" id="grid" aria-live="polite"></section>
   </main>
+
+  <dialog id="rooms-dialog" aria-labelledby="rooms-title">
+    <div class="dialog-head">
+      <h2 id="rooms-title">管理地點</h2>
+      <button type="button" class="link-btn" id="rooms-close">完成</button>
+    </div>
+
+    <section>
+      <h3>地點清單</h3>
+      <p class="hint">直接修改名稱後按 Enter 或點別處即可改名；用 ↑ ↓ 調整面板上的順序。還有裝置的地點不能刪除。</p>
+      <ol class="room-list" id="room-list"></ol>
+      <form class="add-room" id="add-room">
+        <input type="text" id="new-room" maxlength="20" placeholder="新地點名稱，例如：小孩房" aria-label="新地點名稱" required>
+        <button type="submit">新增地點</button>
+      </form>
+    </section>
+
+    <section>
+      <h3>裝置位置</h3>
+      <ul class="device-rooms" id="device-rooms"></ul>
+    </section>
+  </dialog>
 
   <div class="toast" id="toast" role="status" hidden></div>
 

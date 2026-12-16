@@ -38,14 +38,22 @@ npm test           # 執行測試
 
 模擬驅動會隨時間變化（冷氣讓室溫慢慢接近設定值、清淨機讓 PM2.5 下降、掃地機耗電後自動回充、電子衣櫥倒數），方便看出面板是否正確更新。
 
+## 依地點與種類篩選
+
+面板上方有兩排標籤，可以同時使用（例如「客廳」＋「影音」）：
+
+- **地點**：依 `config/devices.json` 的 `rooms` 順序排列，卡片也依這個順序顯示。按「管理地點」可以新增、改名、用 ↑ ↓ 調整順序、刪除空的地點，以及把每台裝置移到別的地點。變更會直接寫回 `config/devices.json`。
+- **種類**：空調與空氣（冷氣、清淨機）、影音（電視、電腦音樂）、清潔（掃地機器人）、衣物護理（電子衣櫥）、網路（分享器、數據機、中繼器）。分類定義在 `src/categories.js`；單一裝置可在設定檔加 `"category": "media"` 之類的欄位覆寫。
+
 ## 架構
 
 ```
-config/devices.json   每台裝置用哪個驅動、名稱、房間
+config/devices.json   地點順序（rooms）＋每台裝置用哪個驅動、名稱、地點
 src/drivers/base.js   DeviceDriver 共同介面＋依 schema 驗證指令
 src/drivers/mock/     九種模擬驅動
 src/drivers/index.js  驅動名稱 → 類別的目錄
-src/hub.js            建立裝置、查詢、下指令、推進模擬時間
+src/hub.js            建立裝置、查詢、下指令、管理地點並寫回設定檔、推進模擬時間
+src/categories.js     設備種類（依種類標籤）
 src/server.js         HTTP API 與靜態網頁
 public/               前端（依 schema 自動產生卡片）
 ```
@@ -57,6 +65,10 @@ public/               前端（依 schema 自動產生卡片）
 | GET | `/api/devices` | 所有裝置（描述＋即時狀態） |
 | GET | `/api/devices/:id` | 單一裝置 |
 | POST | `/api/devices/:id/commands` | 送指令，body：`{"key": "targetTemp", "value": 25}`；按鈕類動作不需 `value` |
+| PATCH | `/api/devices/:id` | 移動裝置到另一個地點，body：`{"room": "主臥"}`（地點須已存在） |
+| GET | `/api/rooms` | 地點順序與設備種類清單 |
+| PUT | `/api/rooms` | 設定完整地點清單（新增、排序、刪除），body：`{"rooms": ["客廳", "主臥"]}`；還有裝置的地點不能刪（409） |
+| POST | `/api/rooms/rename` | 地點改名，裝置一起更新，body：`{"from": "書房", "to": "工作室"}` |
 
 錯誤回應格式為 `{"error": "說明"}`，狀態碼 400（參數錯誤）、404（找不到）、409（目前狀態不允許，例如關機中調音量）。
 

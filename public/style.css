@@ -162,3 +162,85 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
   max-width: calc(100% - 32px);
 }
 .toast.error { background: var(--danger); }
+
+/* 地點／種類篩選 */
+.filter-bar { display: flex; flex-direction: column; gap: 10px; margin: 8px 0 20px; }
+.filter-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.filter-label { color: var(--muted); font-size: 0.85rem; min-width: 2.5em; }
+.filter-row .filters { margin: 0; }
+.filters .count {
+  margin-left: 6px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.filters button[aria-selected="true"] .count { color: #dbe5ff; }
+.link-btn {
+  border: none;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+  padding: 4px 6px;
+}
+.link-btn:hover { text-decoration: underline; }
+.empty { color: var(--muted); }
+
+.tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.tag {
+  font-size: 0.75rem;
+  border-radius: 999px;
+  padding: 1px 8px;
+  background: #f1f3f6;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.tag-category { background: var(--accent-soft); color: var(--accent); }
+
+/* 管理地點視窗 */
+dialog {
+  border: none;
+  border-radius: var(--radius);
+  padding: 20px 22px;
+  width: min(520px, calc(100% - 32px));
+  max-height: calc(100% - 48px);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+  color: var(--text);
+}
+dialog::backdrop { background: rgba(15, 23, 42, 0.45); }
+.dialog-head { display: flex; justify-content: space-between; align-items: center; }
+.dialog-head h2 { margin: 0; font-size: 1.2rem; }
+dialog h3 { font-size: 1rem; margin: 18px 0 4px; }
+.hint { color: var(--muted); font-size: 0.82rem; margin: 0 0 10px; }
+.room-list, .device-rooms { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.room-list li { display: flex; align-items: center; gap: 6px; }
+.room-list input, .add-room input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.room-count { color: var(--muted); font-size: 0.82rem; width: 3em; text-align: right; }
+.room-list button, .add-room button {
+  font: inherit;
+  font-size: 0.85rem;
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 8px;
+  padding: 4px 9px;
+  cursor: pointer;
+}
+.room-list button.danger { color: var(--danger); }
+.add-room { display: flex; gap: 6px; margin-top: 10px; }
+.add-room button { border-color: var(--accent); color: var(--accent); }
+.device-rooms li { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.device-rooms select {
+  font: inherit;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: #fff;
+  min-width: 120px;
+}
