@@ -16,6 +16,9 @@ class MockWifiRouter extends MockDriver {
         { key: 'clients', label: '連線裝置', unit: '台' },
         { key: 'downloadMbps', label: '下載', unit: 'Mbps' },
         { key: 'uptimeHours', label: '運作時間', unit: '小時' },
+        { key: 'modelName', label: '型號' },
+        { key: 'serialNumber', label: '序號' },
+        { key: 'modelDescription', label: '說明', wide: true },
       ],
       controls: [
         { key: 'wifi', label: 'WiFi 無線網路', type: 'toggle' },
@@ -34,10 +37,28 @@ class MockWifiRouter extends MockDriver {
       clients: 14,
       downloadMbps: 85.3,
       uptimeHours: 312,
+      modelName: null,
+      serialNumber: null,
+      modelDescription: null,
     };
   }
 
+  /** 由 Hub 接上 UPnP 描述檔讀取（不需登入）；有資料時卡片改為實測、只讀 */
+  attachLiveSource(monitor) {
+    this.liveSource = monitor;
+  }
+
+  live() {
+    return this.liveSource ? this.liveSource.lookup(this.id) : null;
+  }
+
+  describe() {
+    const base = super.describe();
+    return this.live() ? { ...base, simulated: false, readOnly: true } : base;
+  }
+
   async applyCommand(key, value) {
+    if (this.live()) throw new CommandError('這台分享器目前只能顯示資訊，不開放遠端控制', 409);
     const s = this.state;
     if (s.rebootRemaining > 0) throw new CommandError('分享器重新啟動中，請稍候', 409);
     if (key === 'reboot') {
@@ -70,6 +91,16 @@ class MockWifiRouter extends MockDriver {
   }
 
   async getState() {
+    const v = this.live();
+    if (v) {
+      // 只有裝置自己公開的資訊是實測；連線裝置數、流量等需要登入才讀得到，維持空白
+      return {
+        online: true, live: true, checkedAt: v.checkedAt, power: true,
+        internet: null, clients: null, downloadMbps: null, uptimeHours: null,
+        wifi: null, guestWifi: null,
+        modelName: v.modelName, serialNumber: v.serialNumber, modelDescription: v.modelDescription,
+      };
+    }
     const { rebootRemaining, ...rest } = this.state;
     return { ...rest, rebooting: rebootRemaining > 0 };
   }

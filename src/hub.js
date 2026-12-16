@@ -76,6 +76,19 @@ class Hub {
     return monitor;
   }
 
+  /** 接上 UPnP 描述檔讀取（不需登入）：options.upnpUrl 有設定的裝置改用實測資訊 */
+  attachUpnpInfo(monitor) {
+    const devices = [];
+    for (const device of this.devices.values()) {
+      if (typeof device.attachLiveSource === 'function' && device.options.upnpUrl) {
+        device.attachLiveSource(monitor);
+        devices.push({ id: device.id, url: device.options.upnpUrl });
+      }
+    }
+    monitor.devices = devices;
+    return monitor;
+  }
+
   /** 接上清淨機區網讀取（CoAP，唯讀）：有 address 的 Philips 清淨機改用實測值 */
   attachPhilips(monitor) {
     const devices = [];

@@ -94,7 +94,10 @@
       "room": "書房",
       "driver": "mock:wifi-router",
       "address": "192.168.1.110",
-      "mac": "64:dd:68:86:5b:f5"
+      "mac": "64:dd:68:86:5b:f5",
+      "options": {
+        "upnpUrl": "http://192.168.1.110:38400/description.xml"
+      }
     },
     {
       "id": "cht-modem",

@@ -10,6 +10,7 @@ const { BluetoothMonitor } = require('./bluetooth');
 const { LocalSystemMonitor } = require('./local-system');
 const { LanAcMonitor } = require('./panasonic-lan');
 const { PhilipsMonitor } = require('./philips-coap');
+const { UpnpInfoMonitor } = require('./upnp-info');
 const { ThinqMonitor } = require('./lg-thinq');
 
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
@@ -147,6 +148,10 @@ if (require.main === module) {
   // LG 電子衣櫥、手持吸塵器：ThinQ Connect 官方 API，唯讀（只 GET），權杖存在 .data\.cert\（DPAPI 加密）
   if (process.env.LG_THINQ !== '0' && process.platform === 'win32') {
     hub.attachThinq(new ThinqMonitor()).start(Math.max(60000, Number(process.env.LG_THINQ_INTERVAL_MS) || 120000));
+  }
+  // 無線分享器等：UPnP 描述檔（不需登入的公開資訊，只讀型號與序號）
+  if (process.env.UPNP_INFO !== '0') {
+    hub.attachUpnpInfo(new UpnpInfoMonitor()).start(Math.max(60000, Number(process.env.UPNP_INFO_INTERVAL_MS) || 600000));
   }
   const port = Number(process.env.PORT) || 3000;
   const host = process.env.HOST || '127.0.0.1';
