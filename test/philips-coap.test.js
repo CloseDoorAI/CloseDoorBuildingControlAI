@@ -117,4 +117,6 @@ test('buildRequest：observe 可註冊（值 0）或取消（值 1）；一般 G
 test('toStatus：運轉累計時間由毫秒換成小時，缺欄位為 null', () => {
   assert.equal(toStatus({ state: { reported: { runtime: 7200000 * 100 } } }).runtimeHours, 200);
   assert.equal(toStatus({ state: { reported: {} } }).runtimeHours, null);
+  // 實機 AC3220/80 回報的是大寫 Runtime（實測值 2123354140 毫秒 ≈ 590 小時）
+  assert.equal(toStatus({ state: { reported: { Runtime: 2123354140 } } }).runtimeHours, 590);
 });
