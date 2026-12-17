@@ -146,3 +146,56 @@ test('取消 Observe 從同一個來源埠送出（機器依來源埠記住訂�
   assert.equal(seen.length, 2, '應收到訂閱與取消兩個封包');
   assert.equal(seen[1].port, seen[0].port, '取消必須來自同一個來源埠');
 });
+
+test('PhilipsObserver：只訂閱一次、持續接收推送並回 ACK；停止時從同一個埠取消', async () => {
+  const dgram = require('node:dgram');
+  const { PhilipsObserver } = require('../src/philips-coap');
+  const server = dgram.createSocket('udp4');
+  await new Promise((r) => server.bind(0, '127.0.0.1', r));
+  const port = server.address().port;
+  const got = { sync: 0, observe: 0, cancel: 0, acks: 0, ports: new Set() };
+  let client = null; let token = null; let mid = 500;
+  const notify = (pm25) => {
+    const payload = Buffer.from(encryptForTest({ state: { reported: { D03102: 1, D03221: pm25 } } }));
+    const head = Buffer.from([0x40 | token.length, 0x45, (mid >> 8) & 0xff, mid++ & 0xff]); // CON 2.05
+    server.send(Buffer.concat([head, token, Buffer.from([0xff]), payload]), client.port, client.address);
+  };
+  server.on('message', (msg, rinfo) => {
+    got.ports.add(rinfo.port);
+    if (msg[0] >> 4 === 0x6) { got.acks += 1; return; } // ACK
+    const r = parseResponse(msg);
+    if (msg[1] === 0x02) { got.sync += 1; return; }
+    if (msg.includes(Buffer.from('status'))) {
+      const obs = msg[4 + (msg[0] & 0x0f)] === 0x61; // Observe 選項帶 1 個 byte（值 1）＝取消
+      if (obs) got.cancel += 1;
+      else { got.observe += 1; client = rinfo; token = r.token; }
+    }
+  });
+  const obs = new PhilipsObserver({ devices: [{ id: 'p', address: '127.0.0.1' }], port, log: { error() {} }, checkMs: 60000 });
+  obs.start();
+  await new Promise((r) => setTimeout(r, 500));
+  notify(3); await new Promise((r) => setTimeout(r, 100));
+  notify(9); await new Promise((r) => setTimeout(r, 150));
+  assert.equal(obs.lookup('p').pm25, 9, '用最新推送的值');
+  assert.equal(got.observe, 1, '只訂閱一次');
+  assert.ok(got.acks >= 2, '每個 CON 通知都回 ACK');
+  obs.stop();
+  await new Promise((r) => setTimeout(r, 200));
+  server.close();
+  assert.equal(got.cancel, 1, '停止時送出取消');
+  assert.equal(got.ports.size, 1, '同步、訂閱、ACK、取消都來自同一個埠');
+});
+
+test('PhilipsObserver：太久沒推送才重新訂閱，並保留上一次結果', () => {
+  const { PhilipsObserver } = require('../src/philips-coap');
+  const obs = new PhilipsObserver({ devices: [{ id: 'p', address: '10.0.0.9' }], log: { error() {} }, silenceMs: 1000 });
+  const calls = [];
+  obs.subscribe = (d) => { calls.push(d.id); obs.subs.set(d.id, { lastHeard: Date.now() }); };
+  obs.values.set('p', { pm25: 5 });
+  obs.check(); // 第一次：建立訂閱
+  obs.check(); // 剛收到，不重訂
+  obs.subs.get('p').lastHeard = Date.now() - 5000;
+  obs.check(); // 太久沒推送 → 重訂
+  assert.deepEqual(calls, ['p', 'p']);
+  assert.equal(obs.lookup('p').pm25, 5);
+});

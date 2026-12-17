@@ -246,4 +246,113 @@ class PhilipsMonitor {
   }
 }
 
-module.exports = { buildRequest, parseResponse, decryptPayload, toStatus, readStatus, exchange, PhilipsMonitor, FIELDS };
+
+/**
+ * 長時間訂閱（建議用法）：每台清淨機只開一個 socket、只訂閱一次，持續接收機器主動推送的狀態
+ * （實測 AC3220/80 每 1～6 秒推送一次，CON 通知要回 ACK）。超過 silenceMs 沒收到任何通知才重新訂閱。
+ * 不再每輪重新訂閱：實測這台機器不支援一般 GET，而反覆訂閱幾輪後狀態服務就會停止回應。
+ * 唯讀：只送 sync、Observe GET、取消訂閱與 ACK，不送任何控制。
+ */
+class PhilipsObserver {
+  constructor({
+    devices = [], now = () => new Date(), log = console, silenceMs = 180000, checkMs = 30000,
+    createSocket = () => dgram.createSocket('udp4'), port = COAP_PORT,
+  } = {}) {
+    this.devices = devices.filter((d) => d.address);
+    this.now = now;
+    this.log = log;
+    this.silenceMs = silenceMs;
+    this.checkMs = checkMs;
+    this.createSocket = createSocket;
+    this.port = port;
+    this.values = new Map();
+    this.subs = new Map(); // id -> { sock, token, lastHeard }
+    this.timer = null;
+  }
+
+  lookup(id) {
+    return this.values.get(id) || null;
+  }
+
+  /** 對一台清淨機建立（或重建）訂閱 */
+  subscribe(d) {
+    this.unsubscribe(d.id);
+    const sock = this.createSocket();
+    const token = crypto.randomBytes(2);
+    const sub = { sock, token, lastHeard: Date.now() };
+    this.subs.set(d.id, sub);
+    sock.on('error', (err) => {
+      this.log.error(`清淨機 ${d.id}（${d.address}）訂閱連線錯誤：${err.message}，稍後重新訂閱`);
+      sub.lastHeard = 0;
+    });
+    sock.on('message', (msg, rinfo) => {
+      if (rinfo.address !== d.address) return;
+      let res;
+      try { res = parseResponse(msg); } catch { return; }
+      if (res.type === 0) { // 機器的 CON 通知一律回 ACK，避免它重送
+        const ack = Buffer.alloc(4);
+        ack[0] = 0x60; ack.writeUInt16BE(res.messageId, 2);
+        sock.send(ack, this.port, d.address);
+      }
+      if (!res.token.equals(token) || res.code !== 0x45 || !res.payload || res.payload.length <= 72) return;
+      try {
+        const status = toStatus(decryptPayload(res.payload));
+        sub.lastHeard = Date.now();
+        this.values.set(d.id, { ...status, checkedAt: this.now().toISOString() });
+      } catch (err) {
+        this.log.error(`清淨機 ${d.id} 狀態解析失敗：${err.message}`);
+      }
+    });
+    sock.bind(0, () => {
+      const key = crypto.randomBytes(4).toString('hex').toUpperCase();
+      sock.send(buildRequest({ code: 0x02, path: '/sys/dev/sync', payload: key, messageId: mid(), token: crypto.randomBytes(2) }), this.port, d.address);
+      setTimeout(() => {
+        if (this.subs.get(d.id) !== sub) return;
+        sock.send(buildRequest({ code: 0x01, path: '/sys/dev/status', observe: true, messageId: mid(), token }), this.port, d.address);
+      }, 300);
+    });
+  }
+
+  /** 從同一個埠送出取消，再關閉 socket */
+  unsubscribe(id) {
+    const sub = this.subs.get(id);
+    if (!sub) return;
+    this.subs.delete(id);
+    const d = this.devices.find((x) => x.id === id);
+    try {
+      if (d) {
+        sub.sock.send(buildRequest({ code: 0x01, path: '/sys/dev/status', observe: 'cancel', messageId: mid(), token: sub.token }), this.port, d.address,
+          () => setTimeout(() => { try { sub.sock.close(); } catch { /* 已關閉 */ } }, 300));
+      } else {
+        sub.sock.close();
+      }
+    } catch { /* socket 已關閉 */ }
+  }
+
+  /** 看門狗：太久沒收到通知就重新訂閱 */
+  check() {
+    for (const d of this.devices) {
+      const sub = this.subs.get(d.id);
+      if (!sub) { this.subscribe(d); continue; }
+      if (Date.now() - sub.lastHeard > this.silenceMs) {
+        this.log.error(`清淨機 ${d.id}（${d.address}）超過 ${Math.round(this.silenceMs / 1000)} 秒沒有推送狀態，重新訂閱，保留上一次結果`);
+        this.subscribe(d);
+      }
+    }
+  }
+
+  /** intervalMs 只為了相容舊的呼叫方式；實際是持續接收推送 */
+  start() {
+    this.stop();
+    for (const d of this.devices) this.subscribe(d);
+    this.timer = setInterval(() => this.check(), this.checkMs);
+    this.timer.unref();
+  }
+
+  stop() {
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null;
+    for (const id of [...this.subs.keys()]) this.unsubscribe(id);
+  }
+}
+module.exports = { buildRequest, parseResponse, decryptPayload, toStatus, readStatus, exchange, PhilipsMonitor, PhilipsObserver, FIELDS };

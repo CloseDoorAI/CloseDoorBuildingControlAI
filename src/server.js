@@ -10,7 +10,7 @@ const { BluetoothMonitor } = require('./bluetooth');
 const { AudioMonitor } = require('./audio-windows');
 const { LocalSystemMonitor } = require('./local-system');
 const { LanAcMonitor } = require('./panasonic-lan');
-const { PhilipsMonitor } = require('./philips-coap');
+const { PhilipsObserver } = require('./philips-coap');
 const { UpnpInfoMonitor } = require('./upnp-info');
 const { ModemInfoMonitor } = require('./modem-info');
 const { ThinqMonitor } = require('./lg-thinq');
@@ -158,7 +158,8 @@ if (require.main === module) {
   }
   // Philips 清淨機：區網唯讀（CoAP 5683）
   if (process.env.PHILIPS_LAN !== '0') {
-    hub.attachPhilips(new PhilipsMonitor()).start(Math.max(60000, Number(process.env.PHILIPS_INTERVAL_MS) || 60000));
+    // 長時間訂閱、接收機器主動推送；超過 3 分鐘沒推送才重新訂閱（不再每輪重新訂閱，避免機器卡住）
+    hub.attachPhilips(new PhilipsObserver()).start();
   }
   // LG 電子衣櫥、手持吸塵器：ThinQ Connect 官方 API，唯讀（只 GET），權杖存在 .data\.cert\（DPAPI 加密）
   if (process.env.LG_THINQ !== '0' && process.platform === 'win32') {
