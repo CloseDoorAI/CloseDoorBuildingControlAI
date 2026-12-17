@@ -120,3 +120,29 @@ test('toStatus：運轉累計時間由毫秒換成小時，缺欄位為 null', (
   // 實機 AC3220/80 回報的是大寫 Runtime（實測值 2123354140 毫秒 ≈ 590 小時）
   assert.equal(toStatus({ state: { reported: { Runtime: 2123354140 } } }).runtimeHours, 590);
 });
+
+test('取消 Observe 從同一個來源埠送出（機器依來源埠記住訂閱者）', async () => {
+  const dgram = require('node:dgram');
+  const { exchange, buildRequest } = require('../src/philips-coap');
+  const server = dgram.createSocket('udp4');
+  const seen = [];
+  await new Promise((r) => server.bind(5683, '127.0.0.1', r));
+  server.on('message', (msg, rinfo) => {
+    seen.push({ port: rinfo.port, observe: msg });
+    if (seen.length === 1) {
+      // 回 2.05（ACK，帶同一個 token）
+      const tkl = msg[0] & 0x0f;
+      const reply = Buffer.concat([Buffer.from([0x60 | tkl, 0x45, msg[2], msg[3]]), msg.subarray(4, 4 + tkl)]);
+      server.send(reply, rinfo.port, rinfo.address);
+    }
+  });
+  const token = Buffer.from([0x12, 0x34]);
+  const sub = buildRequest({ code: 0x01, path: '/sys/dev/status', observe: true, messageId: 101, token });
+  const cancel = buildRequest({ code: 0x01, path: '/sys/dev/status', observe: 'cancel', messageId: 102, token });
+  const res = await exchange('127.0.0.1', sub, 2000, cancel);
+  await new Promise((r) => setTimeout(r, 200));
+  server.close();
+  assert.equal(res.code, 0x45);
+  assert.equal(seen.length, 2, '應收到訂閱與取消兩個封包');
+  assert.equal(seen[1].port, seen[0].port, '取消必須來自同一個來源埠');
+});

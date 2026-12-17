@@ -133,7 +133,11 @@ function toStatus(payloadObj) {
 }
 
 /** 送出請求並等待回應（逾時就丟錯誤）。CON 回應會自動回 ACK。 */
-function exchange(ip, request, timeoutMs) {
+/**
+ * followUp：收到回應後，用「同一個 socket（同一個來源埠）」再送出的封包，例如取消 Observe。
+ * 機器是用「來源 IP＋埠＋token」記住訂閱者；從別的埠送取消不會生效，訂閱會一直累積到機器不再回應。
+ */
+function exchange(ip, request, timeoutMs, followUp = null) {
   return new Promise((resolve, reject) => {
     const sock = dgram.createSocket('udp4');
     const timer = setTimeout(() => { sock.close(); reject(new Error(`逾時（${timeoutMs} 毫秒）`)); }, timeoutMs);
@@ -153,38 +157,39 @@ function exchange(ip, request, timeoutMs) {
         sock.send(ack, COAP_PORT, ip);
       }
       clearTimeout(timer);
-      sock.close();
+      if (followUp) {
+        // 取消訂閱必須從同一個埠送出；給機器一點時間回 ACK 後再關閉
+        sock.send(followUp, COAP_PORT, ip, () => setTimeout(() => sock.close(), 300));
+      } else {
+        sock.close();
+      }
       resolve(res);
     });
     sock.send(request, COAP_PORT, ip, (err) => { if (err) { clearTimeout(timer); sock.close(); reject(err); } });
   });
 }
 
-/** 送出一個不等回應的封包（用來取消 Observe 訂閱） */
-function sendOnce(ip, packet) {
-  const sock = dgram.createSocket('udp4');
-  sock.on('error', () => sock.close());
-  sock.send(packet, COAP_PORT, ip, () => sock.close());
-}
+/** 每次請求用隨機 messageId：機器會依 messageId 去除重複，固定的 1、2、3 在重新啟動或下一輪時可能被當成重送而丟棄 */
+const mid = () => crypto.randomInt(1, 0xffff);
 
 /** 讀取一次狀態（唯讀）。成功回傳 { raw, status }。 */
 async function readStatus(ip, { timeoutMs = 4000, clientKey = null } = {}) {
   // 同步：送出我方金鑰，取得伺服器計數（只用來確認連線，不保存）
   const key = clientKey || crypto.randomBytes(4).toString('hex').toUpperCase();
   try {
-    await exchange(ip, buildRequest({ code: 0x02, path: '/sys/dev/sync', payload: key, messageId: 1, token: crypto.randomBytes(2) }), timeoutMs);
+    await exchange(ip, buildRequest({ code: 0x02, path: '/sys/dev/sync', payload: key, messageId: mid(), token: crypto.randomBytes(2) }), timeoutMs);
   } catch {
     // 同步失敗不擋讀取，交給 GET 判斷
   }
-  // 先用一般 GET（不訂閱）。若這台機型沒回應，才改用 Observe，並在讀到後立刻取消訂閱，
+  // 先用一般 GET（不訂閱）。若這台機型沒回應，才改用 Observe，並在讀到後「從同一個埠」立刻取消訂閱，
   // 否則每次輪詢都留一個訂閱，會把機器有限的訂閱名額占滿，之後就讀不到了。
   let res;
   try {
-    res = await exchange(ip, buildRequest({ code: 0x01, path: '/sys/dev/status', messageId: 2, token: crypto.randomBytes(2) }), timeoutMs);
+    res = await exchange(ip, buildRequest({ code: 0x01, path: '/sys/dev/status', messageId: mid(), token: crypto.randomBytes(2) }), timeoutMs);
   } catch {
     const token = crypto.randomBytes(2);
-    res = await exchange(ip, buildRequest({ code: 0x01, path: '/sys/dev/status', observe: true, messageId: 3, token }), timeoutMs);
-    sendOnce(ip, buildRequest({ code: 0x01, path: '/sys/dev/status', observe: 'cancel', messageId: 4, token }));
+    const cancel = buildRequest({ code: 0x01, path: '/sys/dev/status', observe: 'cancel', messageId: mid(), token });
+    res = await exchange(ip, buildRequest({ code: 0x01, path: '/sys/dev/status', observe: true, messageId: mid(), token }), timeoutMs, cancel);
   }
   if (res.code !== 0x45) throw new Error(`裝置回應代碼 ${res.code}`); // 2.05 Content
   const raw = decryptPayload(res.payload);
@@ -241,4 +246,4 @@ class PhilipsMonitor {
   }
 }
 
-module.exports = { buildRequest, parseResponse, decryptPayload, toStatus, readStatus, PhilipsMonitor, FIELDS };
+module.exports = { buildRequest, parseResponse, decryptPayload, toStatus, readStatus, exchange, PhilipsMonitor, FIELDS };
