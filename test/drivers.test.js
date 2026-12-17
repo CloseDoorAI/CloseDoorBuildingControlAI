@@ -23,7 +23,7 @@ test('每個模擬驅動都有合法的 schema 與初始狀態', async () => {
       if (c.type === 'select') assert.ok(c.options.some((o) => o.value === state[c.key]), `${name}.${c.key} 初始值不在選項中`);
     }
   }
-  assert.deepEqual([...types].sort(), ['aircon', 'audio', 'bluetooth', 'computer', 'modem', 'purifier', 'repeater', 'router', 'styler', 'tv', 'vacuum']);
+  assert.deepEqual([...types].sort(), ['aircon', 'audio', 'bluetooth', 'camera', 'computer', 'modem', 'purifier', 'repeater', 'router', 'styler', 'tv', 'vacuum']);
 });
 
 test('基底類別依 schema 驗證指令', async () => {
@@ -178,4 +178,20 @@ test('中華電信 MOD：頻道上下循環、關機時不能轉台', async () =
   await m.execute('channel', 999);
   assert.equal((await m.execute('channelUp')).channel, 1);
   assert.equal((await m.execute('channelDown')).channel, 999);
+});
+
+test('網路攝影機是唯讀資訊卡，不接受指令', async () => {
+  const cam = make('ip-camera', { options: { initialState: { modelName: 'DCS-8620LH' } } });
+  const info = cam.describe();
+  assert.equal(info.simulated, false);
+  assert.equal(info.readOnly, true);
+  assert.equal((await cam.getState()).modelName, 'DCS-8620LH');
+  await assert.rejects(cam.applyCommand('power', true), CommandError);
+});
+
+test('電腦卡只在有探測資訊時才多出裝置名稱與型號代碼', () => {
+  const plain = make('mock:computer').describe().status.map((f) => f.key);
+  assert.ok(!plain.includes('modelCode'));
+  const ipad = make('mock:computer', { options: { initialState: { deviceName: 'iPad Pro 2024', modelCode: 'J720AP' } } }).describe().status.map((f) => f.key);
+  assert.ok(ipad.includes('modelCode') && ipad.includes('deviceName'));
 });

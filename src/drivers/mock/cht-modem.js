@@ -27,7 +27,34 @@ class MockChtModem extends MockDriver {
     return { power: true, internet: true, fiber: 'ok', plan: '500M', uptimeHours: 1024 };
   }
 
+  /** 由 Hub 接上登入頁型號讀取（不登入）：有資料時成為純資訊卡，不提供任何控制 */
+  attachLiveSource(monitor) {
+    this.liveSource = monitor;
+  }
+
+  live() {
+    return this.liveSource ? this.liveSource.lookup(this.id) : null;
+  }
+
+  describe() {
+    const base = super.describe();
+    if (!this.live()) return base;
+    return {
+      ...base,
+      simulated: false,
+      readOnly: true,
+      status: [
+        { key: 'modelName', label: '型號' },
+        { key: 'manufacturer', label: '製造商' },
+        { key: 'operator', label: '電信業者' },
+        { key: 'macAddress', label: 'MAC 位址' },
+      ],
+      controls: [],
+    };
+  }
+
   async applyCommand(key) {
+    if (this.live()) throw new CommandError('光世代數據機只顯示資訊，不開放線上控制', 409);
     const s = this.state;
     if (s.rebootRemaining > 0) throw new CommandError('數據機重新啟動中，請稍候', 409);
     if (key === 'reboot') {
@@ -53,6 +80,19 @@ class MockChtModem extends MockDriver {
   }
 
   async getState() {
+    const v = this.live();
+    if (v) {
+      return {
+        online: true,
+        live: true,
+        checkedAt: v.checkedAt,
+        power: true,
+        modelName: v.modelName,
+        manufacturer: this.options.manufacturer || null,
+        operator: this.brand || null,
+        macAddress: this.mac ? this.mac.toUpperCase() : null,
+      };
+    }
     const { rebootRemaining, ...rest } = this.state;
     return { ...rest, rebooting: rebootRemaining > 0 };
   }

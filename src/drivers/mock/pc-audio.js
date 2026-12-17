@@ -33,7 +33,30 @@ class MockPcAudio extends MockDriver {
     return [BUILTIN, ...bt];
   }
 
+  /** 由 Hub 接上 Windows 音訊監控：有資料時改成實測，輸出清單與音量都是這台電腦真的狀態 */
+  attachAudioSource(monitor) {
+    this.audioSource = monitor;
+  }
+
+  live() {
+    return this.audioSource ? this.audioSource.get() : null;
+  }
+
+  describe() {
+    return { ...super.describe(), simulated: !this.live() };
+  }
+
   get schema() {
+    const v = this.live();
+    if (v) {
+      return {
+        status: [{ key: 'outputName', label: '目前播放', wide: true }],
+        controls: [
+          { key: 'output', label: '音樂輸出到', type: 'select', options: v.devices.map((d) => ({ value: d.id, label: d.name })) },
+          { key: 'volume', label: '音量', type: 'range', min: 0, max: 100, step: 1, readOnly: v.volume === null },
+        ],
+      };
+    }
     return {
       status: [
         { key: 'outputName', label: '目前播放', wide: true },
@@ -51,6 +74,17 @@ class MockPcAudio extends MockDriver {
   }
 
   async applyCommand(key, value) {
+    if (this.live()) {
+      try {
+        if (key === 'output') await this.audioSource.setDefault(value);
+        else if (key === 'volume') await this.audioSource.setVolume(value);
+        else throw new CommandError(`不支援的指令：${key}`);
+      } catch (err) {
+        if (err instanceof CommandError) throw err;
+        throw new CommandError(err.message, 502);
+      }
+      return;
+    }
     this.state[key] = value;
   }
 
@@ -64,6 +98,22 @@ class MockPcAudio extends MockDriver {
   }
 
   async getState() {
+    const v = this.live();
+    if (v) {
+      const cur = v.devices.find((d) => d.id === v.defaultId) || null;
+      return {
+        power: true,
+        online: true,
+        live: true,
+        checkedAt: v.checkedAt,
+        output: cur ? cur.id : null,
+        outputName: cur ? cur.name : null,
+        volume: v.volume,
+        muted: v.muted,
+        bluetooth: [],
+        bluetoothSummary: [],
+      };
+    }
     const s = this.state;
     const current = this.outputs().find((o) => o.id === s.output) || BUILTIN;
     return {

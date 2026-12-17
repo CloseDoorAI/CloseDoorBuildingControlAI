@@ -15,6 +15,7 @@ const drivers = {
   'mock:cht-modem': require('./mock/cht-modem'),
   'mock:asus-repeater': require('./mock/asus-repeater'),
   'mock:pc-audio': require('./mock/pc-audio'),
+  'ip-camera': require('./mock/ip-camera'),
   'mock:computer': require('./mock/computer'),
   'mock:cht-mod': require('./mock/cht-mod'),
   bluetooth: require('./mock/bt-device'),

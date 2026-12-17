@@ -9,12 +9,22 @@ const { SettingsStore } = require('./settings-store');
 
 const MAX_ROOM_LENGTH = 20;
 
+const MAX_NAME_LENGTH = 30;
+
 function normalizeRoom(value) {
   if (typeof value !== 'string') throw new CommandError('地點必須是文字');
   const room = value.trim().replace(/\s+/g, ' ');
   if (!room) throw new CommandError('地點不能空白');
   if (room.length > MAX_ROOM_LENGTH) throw new CommandError(`地點最多 ${MAX_ROOM_LENGTH} 個字`);
   return room;
+}
+
+function normalizeName(value) {
+  if (typeof value !== 'string') throw new CommandError('名稱必須是文字');
+  const name = value.trim().replace(/\s+/g, ' ');
+  if (!name) throw new CommandError('名稱不能空白');
+  if (name.length > MAX_NAME_LENGTH) throw new CommandError(`名稱最多 ${MAX_NAME_LENGTH} 個字`);
+  return name;
 }
 
 /**
@@ -35,6 +45,7 @@ class Hub {
       const device = new DriverClass(config);
       const saved = this.settings.getDevice(config.id);
       if (saved.room) device.room = saved.room;
+      if (saved.name) device.name = saved.name;
       this.devices.set(config.id, device);
     }
     this.timer = null;
@@ -52,6 +63,14 @@ class Hub {
   }
 
   /** 接上 BluetoothMonitor：藍牙裝置卡片改用實測的連線與電量 */
+  /** 接上 AudioMonitor：「電腦音樂輸出」改用這台電腦的真實輸出裝置與音量 */
+  attachAudio(monitor) {
+    for (const device of this.devices.values()) {
+      if (typeof device.attachAudioSource === 'function') device.attachAudioSource(monitor);
+    }
+    return monitor;
+  }
+
   attachBluetooth(monitor) {
     const matches = [];
     for (const device of this.devices.values()) {
@@ -65,9 +84,93 @@ class Hub {
     return monitor;
   }
 
+  /** 接上 UPnP 描述檔讀取（不需登入）：options.upnpUrl 有設定的裝置改用實測資訊 */
+  attachUpnpInfo(monitor) {
+    const devices = [];
+    for (const device of this.devices.values()) {
+      if (typeof device.attachLiveSource === 'function' && device.options.upnpUrl) {
+        device.attachLiveSource(monitor);
+        devices.push({ id: device.id, url: device.options.upnpUrl });
+      }
+    }
+    monitor.devices = devices;
+    return monitor;
+  }
+
+  /** 接上數據機登入頁型號讀取：options.infoHost 有設定的裝置改成純資訊卡 */
+  attachModemInfo(monitor) {
+    const devices = [];
+    for (const device of this.devices.values()) {
+      if (typeof device.attachLiveSource === 'function' && device.options.infoHost && device.constructor.type === 'modem') {
+        device.attachLiveSource(monitor);
+        devices.push({ id: device.id, host: device.options.infoHost });
+      }
+    }
+    monitor.devices = devices;
+    return monitor;
+  }
+
+  /** 接上清淨機區網讀取（CoAP，唯讀）：有 address 的 Philips 清淨機改用實測值 */
+  attachPhilips(monitor) {
+    const devices = [];
+    for (const device of this.devices.values()) {
+      if (typeof device.attachLiveSource === 'function' && device.driverName === 'mock:philips-purifier' && device.address) {
+        device.attachLiveSource(monitor);
+        devices.push({ id: device.id, address: device.address });
+      }
+    }
+    monitor.devices = devices;
+    return monitor;
+  }
+
+  /** 接上冷氣區網讀取（TaiSEIA）：有 address 的冷氣改用實測值 */
+  attachPanasonicLan(monitor) {
+    const devices = [];
+    for (const device of this.devices.values()) {
+      if (typeof device.attachLiveSource === 'function' && device.constructor.type === 'aircon' && device.address) {
+        device.attachLiveSource(monitor);
+        devices.push({ id: device.id, address: device.address });
+      }
+    }
+    monitor.devices = devices;
+    return monitor;
+  }
+
+  /** 接上 LG ThinQ 讀取（官方 API，唯讀）：LG 電子衣櫥與手持吸塵器改用實測值 */
+  attachThinq(monitor) {
+    for (const device of this.devices.values()) {
+      if (typeof device.attachThinqSource === 'function') {
+        device.attachThinqSource(monitor);
+        monitor.types.add(device.constructor.type);
+      }
+    }
+    return monitor;
+  }
+
+  /** 接上 LocalSystemMonitor：標示 local 的電腦改用實測的電量與系統資訊 */
+  attachLocalSystem(monitor) {
+    for (const device of this.devices.values()) {
+      if (device.options.local === true && typeof device.attachLocalSource === 'function') {
+        device.attachLocalSource(monitor);
+      }
+    }
+    return monitor;
+  }
+
   /** 目前用到的所有地點，依裝置設定順序 */
   rooms() {
-    return [...new Set([...this.devices.values()].map((d) => d.room).filter(Boolean))];
+    const saved = this.settings.data.rooms || [];
+    return [...new Set([...[...this.devices.values()].map((d) => d.room), ...saved].filter(Boolean))];
+  }
+
+  /** 新增地點（不必先指定裝置）；已存在則不重複 */
+  addRoom(value) {
+    const room = normalizeRoom(value);
+    if (!this.rooms().includes(room)) {
+      this.settings.data.rooms = [...(this.settings.data.rooms || []), room];
+      this.settings.save();
+    }
+    return { rooms: this.rooms() };
   }
 
   /** 修改單一裝置的地點（可填新地點） */
@@ -78,11 +181,22 @@ class Hub {
     return this.snapshot(device);
   }
 
+  /** 修改裝置顯示名稱（存在使用者設定，不改 config） */
+  async setName(id, value) {
+    const device = this.getDevice(id);
+    device.name = normalizeName(value);
+    this.settings.setDevice(id, { name: device.name });
+    return this.snapshot(device);
+  }
+
   /** 把某個地點改名，所有在該地點的裝置一起改；改成既有地點等於合併 */
   renameRoom(from, to) {
     const target = normalizeRoom(to);
     const affected = [...this.devices.values()].filter((d) => d.room === from);
-    if (affected.length === 0) throw new CommandError(`找不到地點：${from}`, 404);
+    const known = this.rooms().includes(from);
+    if (!known) throw new CommandError(`找不到地點：${from}`, 404);
+    const saved = (this.settings.data.rooms || []).filter((r) => r !== from);
+    this.settings.data.rooms = [...new Set([...saved, ...(target !== from ? [target] : [])])];
     for (const device of affected) {
       device.room = target;
       this.settings.data.devices[device.id] = { ...this.settings.getDevice(device.id), room: target };

@@ -4,6 +4,7 @@
       "id": "ac-1",
       "name": "冷氣 1",
       "brand": "Panasonic",
+      "model": "RX-21350A0B · Wi-Fi 模組 PIOT-V2",
       "room": "未分配",
       "address": "192.168.1.102",
       "driver": "mock:panasonic-ac",
@@ -13,6 +14,7 @@
       "id": "ac-2",
       "name": "冷氣 2",
       "brand": "Panasonic",
+      "model": "RX-21370A0B · Wi-Fi 模組 PIOT-V2",
       "room": "未分配",
       "address": "192.168.1.104",
       "driver": "mock:panasonic-ac",
@@ -22,6 +24,7 @@
       "id": "ac-3",
       "name": "冷氣 3",
       "brand": "Panasonic",
+      "model": "RX-21350A0B · Wi-Fi 模組 PIOT-V2",
       "room": "未分配",
       "address": "192.168.1.105",
       "driver": "mock:panasonic-ac",
@@ -31,6 +34,7 @@
       "id": "ac-4",
       "name": "冷氣 4",
       "brand": "Panasonic",
+      "model": "RX-21400A0B · Wi-Fi 模組 PIOT-V2",
       "room": "未分配",
       "address": "192.168.1.106",
       "driver": "mock:panasonic-ac",
@@ -40,6 +44,7 @@
       "id": "ac-5",
       "name": "冷氣 5",
       "brand": "Panasonic",
+      "model": "RX-21350A0B · Wi-Fi 模組 PIOT-V2",
       "room": "未分配",
       "address": "192.168.1.112",
       "driver": "mock:panasonic-ac",
@@ -59,7 +64,8 @@
       "name": "客廳電視（MOD）",
       "brand": "中華電信 MOD → BenQ 電視",
       "room": "客廳",
-      "driver": "mock:cht-mod"
+      "driver": "mock:cht-mod",
+      "address": "（MOD 接數據機 IPTV 埠，不在家用區網）"
     },
     {
       "id": "lg-vacuum",
@@ -68,7 +74,8 @@
       "room": "未分配",
       "driver": "mock:lg-vacuum",
       "model": "LA9T-STEAM",
-      "address": "（.101 或 .109，待確認）"
+      "address": "192.168.1.109",
+      "mac": "d8:e3:5e:c3:c4:ee"
     },
     {
       "id": "bedroom-styler",
@@ -76,16 +83,21 @@
       "brand": "LG",
       "room": "主臥",
       "driver": "mock:lg-styler",
-      "address": "（.101 或 .109，待確認）"
+      "address": "192.168.1.101",
+      "mac": "4c:bc:e9:ca:7e:f9"
     },
     {
       "id": "home-router",
       "name": "無線分享器",
-      "brand": "Zyxel（待確認）",
+      "brand": "Zyxel",
+      "model": "WX3400-T0 · 序號 S64DD68865BF5",
       "room": "書房",
       "driver": "mock:wifi-router",
       "address": "192.168.1.110",
-      "mac": "64:dd:68:86:5b:f5"
+      "mac": "64:dd:68:86:5b:f5",
+      "options": {
+        "upnpUrl": "http://192.168.1.110:38400/description.xml"
+      }
     },
     {
       "id": "cht-modem",
@@ -94,42 +106,63 @@
       "room": "書房",
       "driver": "mock:cht-modem",
       "address": "192.168.1.1",
-      "mac": "a4:97:33:24:3d:d0"
+      "mac": "a4:97:33:24:3d:d0",
+      "options": {
+        "infoHost": "192.168.1.1",
+        "manufacturer": "Askey"
+      }
     },
     {
       "id": "asus-repeater",
       "name": "WiFi 中繼器",
       "brand": "ASUS",
       "room": "走廊",
-      "driver": "mock:asus-repeater"
+      "driver": "mock:asus-repeater",
+      "address": "（區網掃描未找到）"
     },
     {
       "id": "pc-audio",
-      "name": "筆電音樂輸出",
-      "brand": "MSI 筆電",
+      "name": "電腦音樂輸出",
+      "brand": "MSI PS63",
       "room": "書房",
       "driver": "mock:pc-audio"
     },
     {
       "id": "msi-laptop",
-      "name": "MSI 筆電（執行面板）",
-      "brand": "MSI PS63",
+      "name": "電腦（執行面板的這台）",
+      "brand": "MSI PS63 Modern",
       "room": "書房",
       "address": "192.168.1.107",
-      "driver": "mock:computer"
-    },
-    {
-      "id": "desktop-pc",
-      "name": "桌上型電腦",
-      "brand": "待確認",
-      "room": "書房",
       "driver": "mock:computer",
+      "mac": "00:e0:4c:8d:32:f0",
       "options": {
+        "local": true,
         "initialState": {
-          "online": false,
-          "connection": "待確認"
+          "os": "Windows 11",
+          "connection": "有線（USB 網卡）"
         }
       }
+    },
+    {
+      "id": "apple-ipad",
+      "name": "iPad Pro（Apple）",
+      "brand": "Apple",
+      "room": "未分配",
+      "address": "192.168.1.103",
+      "mac": "34:ee:16:8c:d8:d9",
+      "driver": "mock:computer",
+      "options": {
+        "probed": true,
+        "initialState": {
+          "os": null,
+          "deviceName": "iPad Pro 2024",
+          "modelCode": "J720AP",
+          "modelText": "iPad Pro 2024（M4）",
+          "services": "Apple 接力／通用控制（companion-link）",
+          "connection": "無線"
+        }
+      },
+      "model": "iPad Pro"
     },
     {
       "id": "bt-ue-boom",
@@ -139,7 +172,7 @@
       "driver": "bluetooth",
       "options": {
         "kind": "speaker",
-        "host": "MSI 筆電",
+        "host": "MSI 電腦",
         "btAddress": "00:0D:44:F4:50:E0",
         "match": "UE Boom"
       }
@@ -152,7 +185,7 @@
       "driver": "bluetooth",
       "options": {
         "kind": "mouse",
-        "host": "MSI 筆電",
+        "host": "MSI 電腦",
         "match": "MX Master 3S"
       }
     },
@@ -164,8 +197,38 @@
       "driver": "bluetooth",
       "options": {
         "kind": "keyboard",
-        "host": "MSI 筆電",
+        "host": "MSI 電腦",
         "match": "G913"
+      }
+    },
+    {
+      "id": "dlink-cam-1",
+      "name": "D-Link 攝影機 1",
+      "brand": "D-Link",
+      "model": "DCS-8620LH",
+      "room": "未分配",
+      "address": "192.168.1.117",
+      "mac": "b0:c5:54:66:d0:9d",
+      "driver": "ip-camera",
+      "options": {
+        "initialState": {
+          "modelName": "DCS-8620LH"
+        }
+      }
+    },
+    {
+      "id": "dlink-cam-2",
+      "name": "D-Link 攝影機 2",
+      "brand": "D-Link",
+      "model": "DCS-8635LH",
+      "room": "未分配",
+      "address": "192.168.1.118",
+      "mac": "b0:c5:54:69:2c:3a",
+      "driver": "ip-camera",
+      "options": {
+        "initialState": {
+          "modelName": "DCS-8635LH"
+        }
       }
     }
   ]

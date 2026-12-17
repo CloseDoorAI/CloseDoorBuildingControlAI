@@ -89,3 +89,24 @@ test('只查面板上有的裝置，名稱中的單引號會被跳脫，逾時�
   assert.equal(errors.length, 1);
   assert.equal(mon.available, false);
 });
+
+test('藍牙未連線但 USB 有線連線時，面板算已連線並標示連線方式', async () => {
+  const { BluetoothMonitor, parseBluetoothJson } = require('../src/bluetooth');
+  const out = JSON.stringify([
+    { name: 'G913 KEYBOARD', connected: false, battery: 100 },
+    { name: 'G913', connected: null, battery: null, usb: true },
+  ]);
+  assert.equal(parseBluetoothJson(out).find((d) => d.name === 'G913').usb, true);
+  const mon = new BluetoothMonitor({ matches: ['G913'], platform: 'win32', exec: async () => ({ ok: true, stdout: out }) });
+  await mon.checkOnce();
+  const live = mon.lookup('G913');
+  assert.equal(live.connected, true);
+  assert.equal(live.via, 'USB 有線');
+  assert.equal(live.battery, 100);
+});
+
+test("產生的 PowerShell 腳本：ConvertTo-Json 的 -InputObject 要用括號包住加法", () => {
+  const { buildScript } = require('../src/bluetooth');
+  const script = buildScript(['G913']);
+  assert.match(script, /ConvertTo-Json -InputObject \(@\(\$list\) \+ @\(\$usbList\)\) -Compress/);
+});

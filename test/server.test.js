@@ -28,7 +28,7 @@ test('GET /api/devices 列出所有裝置', async () => {
   const res = await fetch(`${base}/api/devices`);
   assert.equal(res.status, 200);
   const { devices } = await res.json();
-  assert.equal(devices.length, 18);
+  assert.equal(devices.length, 20);
   const brands = devices.map((d) => d.brand);
   for (const b of ['LG', 'BenQ', 'Philips', 'Panasonic', '中華電信', 'ASUS']) assert.ok(brands.some((x) => x.includes(b)), b);
   for (const d of devices) {
@@ -72,7 +72,7 @@ test('裝置帶有種類標籤，五台冷氣都在', async () => {
   assert.equal(devices.filter((d) => d.type === 'aircon').length, 5);
   assert.ok(devices.every((d) => d.category && d.categoryLabel));
   assert.deepEqual([...new Set(devices.map((d) => d.categoryLabel))].sort(),
-    ['影音', '清潔', '空調', '網路', '衣物護理', '電腦', '電腦周邊'].sort());
+    ['安全監控', '影音', '清潔', '空調', '網路', '衣物護理', '電腦', '電腦周邊'].sort());
   assert.ok(rooms.includes('未分配'));
   const byId = Object.fromEntries(devices.map((d) => [d.id, d]));
   assert.equal(byId['bt-ue-boom'].categoryLabel, '影音');
@@ -89,7 +89,10 @@ test('修改地點與地點改名', async () => {
   assert.equal((await res.json()).room, '主臥');
   assert.equal((await patch('ac-2', { room: '' })).status, 400);
   assert.equal((await patch('ac-2', { room: 'x'.repeat(21) })).status, 400);
-  assert.equal((await patch('ac-2', { name: 'x' })).status, 400);
+  assert.equal((await patch('ac-2', { name: '   ' })).status, 400);
+  res = await patch('ac-2', { name: '  客廳  冷氣 ' });
+  assert.equal(res.status, 200);
+  assert.equal((await res.json()).name, '客廳 冷氣');
   assert.equal((await patch('nope', { room: '客廳' })).status, 404);
 
   res = await fetch(`${base}/api/rooms/rename`, {

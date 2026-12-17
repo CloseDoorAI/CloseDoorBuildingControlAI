@@ -193,3 +193,30 @@ dialog input { width: 100%; font: inherit; padding: 8px 10px; border: 1px solid 
 .rooms-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; max-height: 50vh; overflow: auto; }
 .rooms-list li { display: flex; gap: 8px; align-items: center; }
 .rooms-list .count { color: var(--muted); font-size: 0.8rem; white-space: nowrap; }
+
+/* 模擬資料：整張卡片反灰，控制項停用 */
+.card.is-sim .status,
+.card.is-sim .controls,
+.card.is-sim .actions { filter: grayscale(1); opacity: 0.45; }
+.card.is-sim .icon { filter: grayscale(1); opacity: 0.5; }
+.card.is-sim .title h2 { color: var(--muted); }
+.card.is-sim button:disabled,
+.card.is-sim select:disabled,
+.card.is-sim input:disabled { cursor: not-allowed; }
+.sim-tag {
+  font-size: 0.72rem; color: #8a5a00; background: #fff4d6;
+  border: 1px solid #f3d38a; border-radius: 6px; padding: 0 6px;
+}
+
+.name-row { display: flex; align-items: center; gap: 0.4em; }
+.name-btn { border: none; background: none; cursor: pointer; opacity: 0.6; font-size: 0.9em; padding: 0 0.2em; }
+.name-btn:hover { opacity: 1; }
+
+.room-add { display: flex; gap: 0.5em; margin: 0.6em 0; }
+.room-add input { flex: 1; }
+
+.ro-tag { font-size: 0.75em; padding: 0.1em 0.5em; border-radius: 0.8em; background: #e3f1e6; color: #1f6b34; }
+
+.top-actions { display: flex; align-items: center; gap: 12px; }
+#settings-dialog input { width: 100%; box-sizing: border-box; }
+#settings-dialog .hint { margin: 10px 0 0; font-size: 0.85rem; color: var(--muted); }
